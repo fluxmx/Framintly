@@ -101,7 +101,7 @@ sealed partial class MainWindow:Window{
   tools=Docked(shell,Box(quick,C("20242B"),10,3),Dock.Top);
   for(int i=0;i<5;i++){int id=i;Flat(quick,"a"+i,labels[i],()=>ActionFor(id));}
   Flat(quick,"pg0",L("上页  PgUp"),()=>Go(-12));Flat(quick,"pg1",L("下页  PgDn"),()=>Go(12));Flat(quick,"esc",L("返回  Esc"),Back);
-  var foot=new DockPanel();Docked(foot,total,Dock.Right);Add(foot,status);
+  var foot=new DockPanel();if(OperatingSystem.IsMacOS())total.Margin=new Thickness(12,0,0,0);Docked(foot,total,Dock.Right);Add(foot,status);
   bottom=Docked(shell,Box(foot,C("21252B"),15,8),Dock.Bottom);
   var rail=new DockPanel();side=Docked(shell,Box(rail,Surface,12,12),Dock.Right);side.Width=221;
   var lower=Docked(rail,Stack(5),Dock.Bottom);
@@ -118,12 +118,12 @@ sealed partial class MainWindow:Window{
   if(OperatingSystem.IsLinux()||OperatingSystem.IsMacOS()){
    void CompactRail(){
     bool compact=side.Bounds.Height<620;
-    bool tiny=OperatingSystem.IsMacOS()&&side.Bounds.Height<500;
+    bool tiny=OperatingSystem.IsMacOS()&&side.Bounds.Height<475;
     cats.Spacing=tiny?1:compact?2:4;
     lower.Spacing=compact?2:4;
     headings.Spacing=compact?3:6;
     lower.Margin=new Thickness(0,6,0,0);
-    foreach(var button in catButtons){button.MinHeight=0;button.Height=tiny?20:compact?25:30;button.Padding=new Thickness(9,1);}
+    foreach(var button in catButtons){button.MinHeight=0;button.Height=tiny?19:compact?24:30;button.Padding=new Thickness(9,1);}
     foreach(var button in lower.Children.OfType<Button>()){button.MinHeight=0;button.Height=tiny?25:compact?28:34;button.Padding=new Thickness(6,2);}
    }
    side.SizeChanged+=(_,_)=>CompactRail();CompactRail();
@@ -203,13 +203,14 @@ sealed partial class MainWindow:Window{
   buttons["full"].Content=L("全屏  ")+H(11);
   dataLine.Children.Clear();dataLine.ColumnDefinitions.Clear();values.Clear();
   int[] widths={106,168,61,54,74,70,54,150,108,74,100,106,99,99,80,95};
+  if(OperatingSystem.IsMacOS())widths=new[]{79,116,58,42,56,58,41,114,80,54,82,102,99,105,80,108};
   if(OperatingSystem.IsLinux())widths=new[]{96,151,77,51,72,71,50,154,108,77,100,115,115,132,96,134};
   int width=0;
   for(int i=0;i<16;i++){
    if((cfg.Fields&(1<<i))==0)continue;
    int col=values.Count;dataLine.ColumnDefinitions.Add(new ColumnDefinition(widths[i],GridUnitType.Star));width+=widths[i];
-   var value=values[i]=Txt("—",OperatingSystem.IsLinux()?11:12);value.TextAlignment=TextAlignment.Center;
-   var cell=Add(dataLine,Box(value,Brushes.Transparent,3,6));Grid.SetColumn(cell,col);
+   var value=values[i]=Txt("—",(OperatingSystem.IsLinux()||OperatingSystem.IsMacOS())?11:12);value.TextAlignment=TextAlignment.Center;
+   var cell=Add(dataLine,Box(value,Brushes.Transparent,OperatingSystem.IsMacOS()?1:3,6));Grid.SetColumn(cell,col);
    cell.BorderBrush=C("303640");cell.BorderThickness=new Thickness(col==0?0:1,0,0,0);
   }
   dataLine.MinWidth=width*.89;
@@ -298,6 +299,7 @@ sealed partial class MainWindow:Window{
   strip.Children.Clear();gallery.Content=null;
   if(p==null)return;
   if(grid){_=ShowGrid(v);return;}
+  if(OperatingSystem.IsMacOS())left.Margin=new Thickness(0,0,pin==null?0:4,0);
   left.IsVisible=pin!=null;view.ColumnDefinitions=new ColumnDefinitions(pin!=null?"*,*":"0,*");Grid.SetColumn(right,1);
   if(pin!=null)_=Paint(reference,pin,zoom==0?1800:0,v);
   _=Paint(picture,p,zoom==0?1800:0,v);
