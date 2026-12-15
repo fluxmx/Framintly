@@ -28,7 +28,7 @@ sealed partial class MainWindow{
   Test(initial==English && cfg.UiLanguage=="system" && cfg.Groups[1]==(initial?"Client Delivery":"客户交付"),"system language and new folder defaults");
   foreach(var c in new[]{"zh-CN","zh-Hant","zh-HK","en-US","de-DE","ja-JP","fr-FR"})
    Test(global::Language.UsesEnglish("system",new System.Globalization.CultureInfo(c))==!c.StartsWith("zh"),"locale "+c);
-  await Capture("start");await Open(j,r);await Wait(()=>picture.Source!=null);
+  await Capture("start");if(OperatingSystem.IsMacOS()){Width=1220;Height=810;}await Open(j,r);await Wait(()=>picture.Source!=null);
   Test(s.Album.Loose.Count==1&&s.Album.Pics.All(p=>p.R!=null),"split pair and orphan");
   Test(cfg.Auto&&cfg.Move,"auto advance and move defaults");
   await Capture("window");Test(values[5].Text=="ISO 200"&&values[7].Text.StartsWith("2023-09-17"),"ISO & date");

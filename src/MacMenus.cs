@@ -1,6 +1,12 @@
 sealed partial class MainWindow {
+ readonly NativeMenu macMenu=new();
+ bool? macEnglish;
  void MacMenus(){
-  var main=new NativeMenu();
+  if(macEnglish==English)return;
+  bool first=macEnglish==null;
+  macEnglish=English;
+  var main=macMenu;
+  main.Items.Clear();
   NativeMenu Group(string label){
    var items=new NativeMenu();
    main.Items.Add(new NativeMenuItem(label){Menu=items});
@@ -23,6 +29,6 @@ sealed partial class MainWindow {
   Item(show,L("适应窗口"),()=>Zoom(0),Key.D0);
   Item(show,"100%",()=>Zoom(1),Key.D1);
   Item(show,L("全屏"),Full);
-  NativeMenu.SetMenu(this,main);
+  if(first)NativeMenu.SetMenu(this,main);
  }
 }

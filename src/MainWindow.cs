@@ -118,12 +118,13 @@ sealed partial class MainWindow:Window{
   if(OperatingSystem.IsLinux()||OperatingSystem.IsMacOS()){
    void CompactRail(){
     bool compact=side.Bounds.Height<620;
-    cats.Spacing=compact?2:4;
+    bool tiny=OperatingSystem.IsMacOS()&&side.Bounds.Height<500;
+    cats.Spacing=tiny?1:compact?2:4;
     lower.Spacing=compact?2:4;
     headings.Spacing=compact?3:6;
     lower.Margin=new Thickness(0,6,0,0);
-    foreach(var button in catButtons){button.MinHeight=0;button.Height=compact?25:30;button.Padding=new Thickness(9,1);}
-    foreach(var button in lower.Children.OfType<Button>()){button.MinHeight=0;button.Height=compact?28:34;button.Padding=new Thickness(6,2);}
+    foreach(var button in catButtons){button.MinHeight=0;button.Height=tiny?20:compact?25:30;button.Padding=new Thickness(9,1);}
+    foreach(var button in lower.Children.OfType<Button>()){button.MinHeight=0;button.Height=tiny?25:compact?28:34;button.Padding=new Thickness(6,2);}
    }
    side.SizeChanged+=(_,_)=>CompactRail();CompactRail();
   }
@@ -287,6 +288,7 @@ sealed partial class MainWindow:Window{
   total.Text=(English?$"JPG  {all}     Unmatched RAW  {s.Album.Loose.Count}     Conflicts  {s.Album.Problems}":$"JPG  {all}     未匹配 RAW  {s.Album.Loose.Count}     冲突  {s.Album.Problems}");
   Say(s.Opened?cfg.J+(cfg.J==cfg.R?"":"   /   RAW   "+cfg.R):L("↑ ↓ 翻片      ← 缩小    → 放大      双击 100%     拖动平移"));
   updating=true;filter.SelectedIndex=s.Filter;updating=false;
+  if(OperatingSystem.IsMacOS())caption.IsVisible=!fullscreen&&s.Opened;
   file.Text=p==null?"":$"{s.Position+1} / {s.Visible.Count}      "+(pin==null?"":pin.Name+"   |   ")+p.Name+"    "+(p.Issue!=""?L(p.Issue):p.R==null?L("仅 JPG"):"+ "+Path.GetExtension(p.R)[1..].ToUpperInvariant())+"    ·    "+NameOf(p.Mark);
   Tip(file,file.Text);
   var welcome=stage.Children.OfType<StackPanel>().First();welcome.IsVisible=p==null;
