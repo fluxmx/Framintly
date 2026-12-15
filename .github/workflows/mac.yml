@@ -1,0 +1,55 @@
+name: Apple Silicon desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos/arm64]
+permissions:
+  contents: write
+jobs:
+  desktop:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment
+        run: |
+          mkdir -p report
+          sw_vers | tee report/system.txt
+          uname -m | tee -a report/system.txt
+          test "$(uname -m)" = arm64
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build, test and package
+        run: |
+          set -o pipefail
+          bash macos/build.sh 2>&1 | tee report/build.log
+      - name: Save test evidence to an isolated ref
+        if: always() && github.ref == 'refs/heads/macos/arm64'
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          mkdir -p report
+          echo "$GITHUB_SHA $RESULT $GITHUB_RUN_ID" >report/status.txt
+          for locale in en-US zh-CN; do
+            mkdir -p "report/$locale"
+            find "checks/$locale" -type f \( -name '*.png' -o -name 'checks.txt' -o -name 'startup.log' \) -exec cp {} "report/$locale/" \; 2>/dev/null || true
+          done
+          if [ "$RESULT" = success ]; then
+            cp dist/osx-arm64/*.dmg report/
+            (cd report && shasum -a 256 *.dmg >SHA256SUMS)
+          fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/mac-result-index"
+          git read-tree --empty
+          git add -f -- report
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          snapshot=$(git commit-tree "$(git write-tree)" -m "Apple Silicon checks for $GITHUB_SHA")
+          git push origin "$snapshot:refs/heads/mac-results/$GITHUB_SHA-$GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Framintly-macOS-arm64
+          path: report/
+          retention-days: 7
+

@@ -63,8 +63,8 @@ sealed partial class MainWindow:Window{
    FontFamily=new FontFamily("Microsoft YaHei UI");
    ExtendClientAreaToDecorationsHint=true;ExtendClientAreaChromeHints=ExtendClientAreaChromeHints.NoChrome;ExtendClientAreaTitleBarHeightHint=0;
   }
-  if(OperatingSystem.IsLinux()){
-   FontFamily=new FontFamily("DejaVu Sans, Noto Sans CJK SC, sans-serif");
+  if(OperatingSystem.IsLinux()||OperatingSystem.IsMacOS()){
+   if(OperatingSystem.IsLinux())FontFamily=new FontFamily("DejaVu Sans, Noto Sans CJK SC, sans-serif");
    if(Screens.Primary is {} monitor){
     Width=Math.Clamp(monitor.WorkingArea.Width/monitor.Scaling-40,MinWidth,Width);
     Height=Math.Clamp(monitor.WorkingArea.Height/monitor.Scaling-64,MinHeight,Height);
@@ -115,7 +115,7 @@ sealed partial class MainWindow:Window{
   headings.Margin=new Thickness(3,0,3,9);
   Add(rail,new ScrollViewer{Content=cats,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
   for(int i=1;i<=9;i++){int n=i;var b=Add(cats,Btn("",()=>Mark(n)));b.HorizontalAlignment=HorizontalAlignment.Stretch;b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(9,6);b.Foreground=Tone(n);catButtons.Add(b);}
-  if(OperatingSystem.IsLinux()){
+  if(OperatingSystem.IsLinux()||OperatingSystem.IsMacOS()){
    void CompactRail(){
     bool compact=side.Bounds.Height<620;
     cats.Spacing=compact?2:4;
@@ -191,13 +191,14 @@ sealed partial class MainWindow:Window{
   notice.IsVisible=false;
  }
  void Setup(){
+  if(OperatingSystem.IsMacOS())MacMenus();
   RefreshLanguage();
   updating=true;
   filter.ItemsSource=new[]{L("全部照片")}.Concat(cfg.Groups.Select((g,i)=>$"{H(i+13)}   {g}")).Concat(new[]{L("未标记"),L("删除"),L("全部入选")}).ToList();
   filter.SelectedIndex=s.Filter;
   var prefix=new[]{L("↑ 上一张"),L("↓ 下一张"),L("→ 放大"),L("← 缩小"),L("适应窗口")};
   for(int n=0;n<5;n++)buttons["a"+n].Content=prefix[n]+"  "+H(n);
-  buttons["undo"].Content=L("撤销     ")+H(6)+" / Ctrl+Z";buttons["clear"].Content=L("清除标记    ")+H(8);
+  buttons["undo"].Content=L("撤销     ")+H(6)+(OperatingSystem.IsMacOS()?" / ⌘Z":" / Ctrl+Z");buttons["clear"].Content=L("清除标记    ")+H(8);
   buttons["full"].Content=L("全屏  ")+H(11);
   dataLine.Children.Clear();dataLine.ColumnDefinitions.Clear();values.Clear();
   int[] widths={106,168,61,54,74,70,54,150,108,74,100,106,99,99,80,95};

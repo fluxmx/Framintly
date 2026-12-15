@@ -43,7 +43,7 @@ sealed partial class MainWindow{
   Test(zoom==1&&Math.Abs(picture.Width*RenderScaling-1912)<1,"100 percent zoom");
   KeyPress(Key.Right);Test(zoom>1,"zoom in");KeyPress(Key.Left);Test(Math.Abs(zoom-1)<.001,"zoom out");
   var x=Canvas.GetLeft(picture);Pan(right,picture,35,10);Test(Math.Abs(Canvas.GetLeft(picture)-x-35)<1,"pan");
-  KeyPress(Key.Q);KeyPress(Key.C);await Wait(()=>reference.Source!=null);Test(pin!=null&&s.Position==1,"compare");KeyPress(Key.C);
+  KeyPress(Key.Q);KeyPress(Key.C);await Wait(()=>reference.Source!=null);Test(pin!=null&&s.Position==1,"compare");if(OperatingSystem.IsMacOS())await Capture("compare");KeyPress(Key.C);
   KeyPress(Key.G);await Wait(()=>gallery.Content!=null);await Capture("grid");
   Test(gallery.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("2023-09-17")==true),"grid capture dates");
   KeyPress(Key.G);KeyPress(Key.Up);KeyPress(Key.D3);Test(s.Position==1&&s.Album.Pics[0].Mark==3,"category");
@@ -133,6 +133,13 @@ sealed partial class MainWindow{
   edited.Run(editlog,_=>{});File.AppendAllText(edited.Ops.Last().To,"user");
   failed=false;try{Plan.Restore(editlog);}catch(IOException){failed=true;}
   Test(failed&&File.Exists(edited.Ops.Last().To),"preserve modified copy");
+  if(OperatingSystem.IsMacOS()){
+   Test(NativeMenu.GetMenu(this)?.Items.Count==2,"Mac menu");
+   KeyPress(Key.D1);
+   HandleKey(this,new KeyEventArgs{Key=Key.Z,KeyModifiers=KeyModifiers.Meta,RoutedEvent=KeyDownEvent});
+   Test(s.Current.Mark==0,"Command Z");
+   Width=1000;Height=680;await Capture("compact");
+  }
   if(OperatingSystem.IsLinux()){
    var linux=Path.Combine(dir,"多语言 & spaces");Directory.CreateDirectory(linux);
    void Seed(string name)=>File.WriteAllText(Path.Combine(linux,name),"fixture");
