@@ -142,7 +142,9 @@ sealed partial class MainWindow{
    HandleKey(this,new KeyEventArgs{Key=Key.Z,KeyModifiers=KeyModifiers.Meta,RoutedEvent=KeyDownEvent});
    Test(s.Current.Mark==0,"Command Z");
    Width=1000;Height=680;await Task.Delay(700);await Capture("compact");
-   Test(dataLine.Bounds.Width<=dataLine.GetVisualAncestors().OfType<ScrollViewer>().First().Bounds.Width+1,"metadata fits compact view");
+   var edge=values[9].TranslatePoint(new Point(values[9].Bounds.Width,0),this);
+   var railStart=side.TranslatePoint(default,this);
+   Test(edge?.X<=railStart?.X,"metadata ends before sidebar "+edge+" / "+railStart);
   }
   if(OperatingSystem.IsLinux()){
    var linux=Path.Combine(dir,"多语言 & spaces");Directory.CreateDirectory(linux);

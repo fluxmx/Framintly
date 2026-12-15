@@ -31,6 +31,7 @@ sealed partial class MainWindow:Window{
  readonly DockPanel shell=new();
  readonly StackPanel top=Row(),quick=Row(4),cats=Stack(4),strip=Stack(5);
  readonly TextBlock status=Txt("",12,Dim),total=Txt("",12,Dim),file=Txt(""),progress=Txt(""),toast=Txt("",13,Mint);
+ readonly ScrollViewer metadataScroll=new();
  readonly Grid dataLine=new(),stage=new(){ClipToBounds=true},view=new();
  readonly Border side,thumbPane,bar,tools,bottom,caption,notice;
  readonly ProgressBar meter=new(){Height=3,MinHeight=0,Maximum=100,Foreground=Mint,Background=ControlBg};
@@ -132,8 +133,10 @@ sealed partial class MainWindow:Window{
   var head=new DockPanel();caption=Docked(main,Box(head,Body,12,6),Dock.Top);
   var controls=Docked(head,Row(),Dock.Right);Add(controls,filter);Add(controls,scale);Command(controls,"zoom","100%",Toggle);
   Add(head,file);
-  var line=Docked(main,new ScrollViewer{Content=dataLine,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=C("161A20")},Dock.Bottom);
-  line.SizeChanged+=(_,_)=>dataLine.Width=line.Bounds.Width;
+  var line=Docked(main,metadataScroll,Dock.Bottom);
+  line.Content=dataLine;line.HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden;
+  line.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;line.Background=C("161A20");
+  line.SizeChanged+=(_,_)=>{if(line.HorizontalScrollBarVisibility!=ScrollBarVisibility.Disabled)dataLine.Width=line.Bounds.Width;};
   line.PointerWheelChanged+=(_,e)=>{if(line.Extent.Width>line.Viewport.Width){line.Offset=new Vector(Math.Max(0,line.Offset.X-e.Delta.Y*70),0);e.Handled=true;}};
   thumbPane=Docked(main,Box(strip,C("16191F"),4,6),Dock.Left);thumbPane.Width=116;
   Add(main,stage);Add(stage,view);Add(view,left);Add(view,right);
@@ -214,6 +217,12 @@ sealed partial class MainWindow:Window{
    cell.BorderBrush=C("303640");cell.BorderThickness=new Thickness(col==0?0:1,0,0,0);
   }
   dataLine.MinWidth=width*.89;
+  if(OperatingSystem.IsMacOS()){
+   bool fits=width<=800;
+   metadataScroll.HorizontalScrollBarVisibility=fits?ScrollBarVisibility.Disabled:ScrollBarVisibility.Hidden;
+   dataLine.Width=fits?double.NaN:Math.Max(dataLine.MinWidth,metadataScroll.Bounds.Width);
+   if(fits)metadataScroll.Offset=default;
+  }
   updating=false;
  }
  void Mark(int mark){
