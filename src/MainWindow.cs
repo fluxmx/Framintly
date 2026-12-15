@@ -1,0 +1,452 @@
+using Avalonia.Platform;
+using Avalonia.Controls.Shapes;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using Avalonia.Input.GestureRecognizers;
+using System.Globalization;
+using Path=System.IO.Path;
+using Action=System.Action;
+
+sealed partial class MainWindow:Window{
+ readonly Session s;
+ Prefs cfg=>s.Config;
+ readonly FramePool pool=new();
+ static SolidColorBrush C(string hex)=>new(Color.Parse("#"+hex));
+ static readonly SolidColorBrush Surface=C("191C21"),Body=C("101216"),ControlBg=C("282D35"),Mint=C("A9E9CA"),Ink=C("EDF1F7"),Dim=C("AEB9C7"),Dark=C("12261D");
+ readonly string[] colors={"65D8AE","82B8FD","C9A3FE","F7BD75","F48DA9","63D3E5","D9DF7D","FD967C","B0C0D5"};
+ static TextBlock Txt(string title,double size=13,IBrush color=null)=>new(){Text=title,Foreground=color??Ink,FontSize=size,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
+ static Button Btn(string title,Action act,bool primary=false){
+  var b=new Button{Content=title,Background=primary?Mint:ControlBg,Foreground=primary?Dark:Ink,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,FontSize=13,Padding=new Thickness(12,8),Cursor=new Cursor(StandardCursorType.Hand)};
+  b.Click+=(_,_)=>act();return b;
+ }
+ static StackPanel Stack(double gap=6)=>new(){Spacing=gap};
+ static StackPanel Row(double gap=6)=>new(){Orientation=Orientation.Horizontal,Spacing=gap,VerticalAlignment=VerticalAlignment.Center};
+ static T Add<T>(Panel parent,T c) where T:Control {parent.Children.Add(c);return c;}
+ static T Docked<T>(DockPanel parent,T c,Dock dock)where T:Control{DockPanel.SetDock(c,dock);return Add(parent,c);}
+ static Border Box(Control c,IBrush bg,double x=0,double y=0,double radius=0)=>new(){Child=c,Background=bg,Padding=new Thickness(x,y),CornerRadius=new CornerRadius(radius)};
+ static void Tip(Control c,string title)=>ToolTip.SetTip(c,title);
+ static ComboBox Select(int width)=>new(){Width=width,MinHeight=30,Padding=new Thickness(9,4),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Background=ControlBg,BorderThickness=new Thickness(0),CornerRadius=new CornerRadius(5)};
+ readonly TextBlock brand=Txt("",14,Mint),categoryTitle=Txt("",14);
+ readonly Grid root=new();
+ readonly DockPanel shell=new();
+ readonly StackPanel top=Row(),quick=Row(4),cats=Stack(4),strip=Stack(5);
+ readonly TextBlock status=Txt("",12,Dim),total=Txt("",12,Dim),file=Txt(""),progress=Txt(""),toast=Txt("",13,Mint);
+ readonly Grid dataLine=new(),stage=new(){ClipToBounds=true},view=new();
+ readonly Border side,thumbPane,bar,tools,bottom,caption,notice;
+ readonly ProgressBar meter=new(){Height=3,MinHeight=0,Maximum=100,Foreground=Mint,Background=ControlBg};
+ readonly CheckBox auto=new(){FontSize=13};
+ readonly ComboBox filter=Select(154),scale=Select(124);
+ readonly ScrollViewer gallery=new(){Background=Body,IsVisible=false};
+ readonly List<Button> catButtons=new();
+ readonly Dictionary<string,Button> buttons=new();
+ readonly Dictionary<int,TextBlock> values=new();
+ string[] labels=>new[]{L("上一张"),L("下一张"),L("放大"),L("缩小"),L("适应窗口"),L("100% 切换"),L("撤销"),L("删除"),L("清除标记"),L("网格"),L("对比"),L("全屏"),L("最近分类"),L("分类 1"),L("分类 2"),L("分类 3"),L("分类 4"),L("分类 5"),L("分类 6"),L("分类 7"),L("分类 8"),L("分类 9")};
+ bool updating,busy,grid,fullscreen;
+ int epoch,flash;
+ Photo pin;
+ WindowState previous;
+ readonly Canvas left=Pane(),right=Pane();
+ readonly Image reference=new(),picture=new();
+ static Canvas Pane()=>new(){Background=Body,ClipToBounds=true};
+ Button Command(Panel panel,string key,string name,Action act,bool primary=false){
+  var b=Add(panel,Btn(name,act,primary));buttons[key]=b;return b;
+ }
+ static string KeyText(string key)=>key switch{"Oem3"=>English?"`":"·","Space"=>L("空格"),_=>key.Length==2&&key[0]=='D'&&char.IsDigit(key[1])?key[1..]:key};
+ string H(int index)=>KeyText(cfg.Keys[index]);
+ string NameOf(int mark)=>mark==0?L("未标记"):mark<0?L("删除"):cfg.Groups[mark-1];
+ IBrush Tone(int mark)=>mark==0?Dim:mark<0?C("FF9290"):C(colors[mark-1]);
+ public MainWindow(Session session){
+  s=session;
+  Title=L("帧萃 · Framintly");Width=1220;Height=810;MinWidth=960;MinHeight=590;Background=Surface;Foreground=Ink;
+  WindowStartupLocation=WindowStartupLocation.CenterScreen;
+  if(OperatingSystem.IsWindows()){
+   FontFamily=new FontFamily("Microsoft YaHei UI");
+   ExtendClientAreaToDecorationsHint=true;ExtendClientAreaChromeHints=ExtendClientAreaChromeHints.NoChrome;ExtendClientAreaTitleBarHeightHint=0;
+  }
+  if(OperatingSystem.IsLinux()){
+   FontFamily=new FontFamily("DejaVu Sans, Noto Sans CJK SC, sans-serif");
+   if(Screens.Primary is {} monitor){
+    Width=Math.Clamp(monitor.WorkingArea.Width/monitor.Scaling-40,MinWidth,Width);
+    Height=Math.Clamp(monitor.WorkingArea.Height/monitor.Scaling-64,MinHeight,Height);
+   }
+  }
+  Content=root;Add(root,shell);
+  var title=new DockPanel{Height=40,Background=C("13161A")};
+  Docked(shell,title,Dock.Top);
+  var sys=Docked(title,Row(3),Dock.Right);
+  Button Flat(Panel parent,string key,string label,Action click){
+   var b=Command(parent,key,label,click);b.Background=Brushes.Transparent;b.Foreground=Dim;b.FontSize=12;b.Padding=new Thickness(11,6);return b;
+  }
+  Flat(sys,"tools",L("收起工具栏"),()=>Fold(true));Flat(sys,"side",L("收起分类"),()=>Fold(false));
+  if(OperatingSystem.IsWindows()){
+   Flat(sys,"min","─",()=>WindowState=WindowState.Minimized);
+   Flat(sys,"max","□",Maximize);
+   Flat(sys,"close","✕",Close);
+  }
+  using(var logo=typeof(MainWindow).Assembly.GetManifestResourceStream("PhotoSelectIcon")){
+   Icon=new WindowIcon(logo);
+   logo.Position=0;
+   Docked(title,new Image{Source=new Bitmap(logo),Width=26,Height=26,Margin=new Thickness(12,0,0,0)},Dock.Left);
+  }
+  var name=brand;name.FontWeight=FontWeight.SemiBold;name.Margin=new Thickness(10,0,0,0);
+  var grip=Add(title,Box(name,Brushes.Transparent));
+  grip.PointerPressed+=(_,e)=>{if(e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed){if(e.ClickCount==2)Maximize();else BeginMoveDrag(e);}};
+  var nav=new DockPanel();
+  bar=Docked(shell,Box(nav,Surface,14,8),Dock.Top);
+  var prefs=Docked(nav,Row(),Dock.Right);Add(nav,top);
+  Command(top,"open",L("打开目录"),()=>Folders(),true);
+  Command(top,"loose",L("RAW 清理"),()=>{if(!s.Opened)Folders(null,true);else _=Run(Loose);});
+  Command(top,"grid",L("网格"),GridMode);Command(top,"compare",L("对比"),Compare);Command(top,"full",L("全屏"),Full);
+  Command(prefs,"restore",L("恢复整理"),Restore);Command(prefs,"settings","",Settings);Command(prefs,"keys",L("键盘与鼠标"),Bindings);
+  tools=Docked(shell,Box(quick,C("20242B"),10,3),Dock.Top);
+  for(int i=0;i<5;i++){int id=i;Flat(quick,"a"+i,labels[i],()=>ActionFor(id));}
+  Flat(quick,"pg0",L("上页  PgUp"),()=>Go(-12));Flat(quick,"pg1",L("下页  PgDn"),()=>Go(12));Flat(quick,"esc",L("返回  Esc"),Back);
+  var foot=new DockPanel();Docked(foot,total,Dock.Right);Add(foot,status);
+  bottom=Docked(shell,Box(foot,C("21252B"),15,8),Dock.Bottom);
+  var rail=new DockPanel();side=Docked(shell,Box(rail,Surface,12,12),Dock.Right);side.Width=221;
+  var lower=Docked(rail,Stack(5),Dock.Bottom);
+  Command(lower,"remove",L("删除"),()=>Mark(-1)).Foreground=Tone(-1);
+  Add(lower,auto);auto.IsChecked=cfg.Auto;auto.IsCheckedChanged+=(_,_)=>{cfg.Auto=auto.IsChecked==true;s.WriteSettings();};
+  Command(lower,"recent",L("最近分类"),()=>Mark(s.Recent));
+  Command(lower,"undo",L("撤销"),Undo);Command(lower,"clear",L("清除标记"),()=>Mark(0));
+  Command(lower,"apply",L("核对并整理"),()=>_=Run(()=>Review(false)),true);
+  foreach(var child in lower.Children.OfType<Button>())child.HorizontalAlignment=HorizontalAlignment.Stretch;
+  var headings=Docked(rail,Stack(9),Dock.Top);Add(headings,progress);Add(headings,meter);Add(headings,categoryTitle);
+  headings.Margin=new Thickness(3,0,3,9);
+  Add(rail,new ScrollViewer{Content=cats,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+  for(int i=1;i<=9;i++){int n=i;var b=Add(cats,Btn("",()=>Mark(n)));b.HorizontalAlignment=HorizontalAlignment.Stretch;b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(9,6);b.Foreground=Tone(n);catButtons.Add(b);}
+  if(OperatingSystem.IsLinux()){
+   void CompactRail(){
+    bool compact=side.Bounds.Height<620;
+    cats.Spacing=compact?2:4;
+    lower.Spacing=compact?2:4;
+    headings.Spacing=compact?3:6;
+    lower.Margin=new Thickness(0,6,0,0);
+    foreach(var button in catButtons){button.MinHeight=0;button.Height=compact?25:30;button.Padding=new Thickness(9,1);}
+    foreach(var button in lower.Children.OfType<Button>()){button.MinHeight=0;button.Height=compact?28:34;button.Padding=new Thickness(6,2);}
+   }
+   side.SizeChanged+=(_,_)=>CompactRail();CompactRail();
+  }
+  var main=Add(shell,new DockPanel{Background=Body});
+  var head=new DockPanel();caption=Docked(main,Box(head,Body,12,6),Dock.Top);
+  var controls=Docked(head,Row(),Dock.Right);Add(controls,filter);Add(controls,scale);Command(controls,"zoom","100%",Toggle);
+  Add(head,file);
+  var line=Docked(main,new ScrollViewer{Content=dataLine,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=C("161A20")},Dock.Bottom);
+  line.SizeChanged+=(_,_)=>dataLine.Width=line.Bounds.Width;
+  line.PointerWheelChanged+=(_,e)=>{if(line.Extent.Width>line.Viewport.Width){line.Offset=new Vector(Math.Max(0,line.Offset.X-e.Delta.Y*70),0);e.Handled=true;}};
+  thumbPane=Docked(main,Box(strip,C("16191F"),4,6),Dock.Left);thumbPane.Width=116;
+  Add(main,stage);Add(stage,view);Add(view,left);Add(view,right);
+  Add(left,reference);Add(right,picture);BindPane(left,reference);BindPane(right,picture);
+  Add(stage,gallery);
+  var welcome=Add(stage,Stack(14));welcome.HorizontalAlignment=HorizontalAlignment.Center;welcome.VerticalAlignment=VerticalAlignment.Center;
+  Add(welcome,Txt(L("从一组照片开始"),25)).HorizontalAlignment=HorizontalAlignment.Center;
+  Add(welcome,Txt(L("拖入照片文件夹，或分别选择 JPG 和 RAW 目录"),13,Dim));
+  Add(welcome,Btn(L("选择照片目录"),()=>Folders(),true)).HorizontalAlignment=HorizontalAlignment.Center;
+  notice=Add(stage,Box(toast,C("222830"),15,9,8));notice.IsVisible=false;notice.IsHitTestVisible=false;
+  notice.HorizontalAlignment=HorizontalAlignment.Center;notice.VerticalAlignment=VerticalAlignment.Top;notice.Margin=new Thickness(10);
+  filter.SelectionChanged+=(_,_)=>{if(!updating&&filter.SelectedIndex>=0){s.SetFilter(filter.SelectedIndex,s.Current);pin=null;Render();}};
+  scale.SelectionChanged+=(_,_)=>{if(!updating&&scale.SelectedIndex>=0&&scale.SelectedIndex<levels.Length)Zoom(levels[scale.SelectedIndex]);};
+  AddHandler(KeyDownEvent,HandleKey,RoutingStrategies.Tunnel);
+  DragDrop.SetAllowDrop(shell,true);
+  shell.AddHandler(DragDrop.DragOverEvent,(_,e)=>e.DragEffects=DragDropEffects.Copy);
+  shell.AddHandler(DragDrop.DropEvent,(_,e)=>{var dir=e.DataTransfer.TryGetFiles()?.OfType<IStorageFolder>().FirstOrDefault()?.TryGetLocalPath();if(dir!=null&&!busy)Folders(dir);});
+  Closing+=(_,e)=>{if(busy)e.Cancel=true;else s.Save();};
+  AddHandler(KeyUpEvent,(_,e)=>held.Remove(e.Key),RoutingStrategies.Tunnel);
+  Deactivated+=(_,_)=>held.Clear();thumbPane.SizeChanged+=(_,_)=>SizeStrip();
+  Setup();Render();
+ }
+ void Maximize()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
+ void Fold(bool tool){
+  if(tool)bar.IsVisible=tools.IsVisible=!bar.IsVisible;else side.IsVisible=!side.IsVisible;
+  RefreshLanguage();
+ }
+ void Notice(string message){
+  toast.Text=message;notice.IsVisible=true;int id=++flash;
+  DispatcherTimer.RunOnce(()=>{if(flash==id)notice.IsVisible=false;},TimeSpan.FromMilliseconds(950));
+ }
+ void Say(string t){status.Text=t;Tip(status,t);}
+ async Task Run(Func<Task> job){
+  if(busy)return;
+  try{await job();}catch(Exception e){Unlock();Message(L("操作未完成"),e.GetBaseException().Message);}
+ }
+ void Lock(string text){busy=true;shell.IsEnabled=false;Say(text);}
+ void Unlock(){busy=false;shell.IsEnabled=true;}
+ async Task Open(string j,string r){
+  Lock(L("正在扫描照片…"));try{await s.Load(j,r);pin=null;grid=false;zoom=0;Setup();Render();}finally{Unlock();}
+ }
+
+ void RefreshLanguage(){
+  Title=L("帧萃 · Framintly");brand.Text=L("帧萃    Framintly");
+  auto.Content=L("标记后自动下一张");categoryTitle.Text=L("入选分类");
+  buttons["open"].Content=L("打开目录");buttons["loose"].Content=L("RAW 清理");
+  buttons["settings"].Content=English?"Settings":"设置";
+  buttons["restore"].Content=L("恢复整理");buttons["keys"].Content=L("键盘与鼠标");
+  buttons["pg0"].Content=L("上页  PgUp");buttons["pg1"].Content=L("下页  PgDn");buttons["esc"].Content=L("返回  Esc");
+  buttons["apply"].Content=L("核对并整理");
+  buttons["side"].Content=side.IsVisible?L("收起分类"):L("展开分类");
+  buttons["tools"].Content=bar.IsVisible?L("收起工具栏"):L("展开工具栏");
+  var welcome=stage.Children.OfType<StackPanel>().First();
+  ((TextBlock)welcome.Children[1]).Text=L("拖入照片文件夹，或分别选择 JPG 和 RAW 目录");
+  ((Button)welcome.Children[2]).Content=L("选择照片目录");
+  notice.IsVisible=false;
+ }
+ void Setup(){
+  RefreshLanguage();
+  updating=true;
+  filter.ItemsSource=new[]{L("全部照片")}.Concat(cfg.Groups.Select((g,i)=>$"{H(i+13)}   {g}")).Concat(new[]{L("未标记"),L("删除"),L("全部入选")}).ToList();
+  filter.SelectedIndex=s.Filter;
+  var prefix=new[]{L("↑ 上一张"),L("↓ 下一张"),L("→ 放大"),L("← 缩小"),L("适应窗口")};
+  for(int n=0;n<5;n++)buttons["a"+n].Content=prefix[n]+"  "+H(n);
+  buttons["undo"].Content=L("撤销     ")+H(6)+" / Ctrl+Z";buttons["clear"].Content=L("清除标记    ")+H(8);
+  buttons["full"].Content=L("全屏  ")+H(11);
+  dataLine.Children.Clear();dataLine.ColumnDefinitions.Clear();values.Clear();
+  int[] widths={106,168,61,54,74,70,54,150,108,74,100,106,99,99,80,95};
+  if(OperatingSystem.IsLinux())widths=new[]{96,151,77,51,72,71,50,154,108,77,100,115,115,132,96,134};
+  int width=0;
+  for(int i=0;i<16;i++){
+   if((cfg.Fields&(1<<i))==0)continue;
+   int col=values.Count;dataLine.ColumnDefinitions.Add(new ColumnDefinition(widths[i],GridUnitType.Star));width+=widths[i];
+   var value=values[i]=Txt("—",OperatingSystem.IsLinux()?11:12);value.TextAlignment=TextAlignment.Center;
+   var cell=Add(dataLine,Box(value,Brushes.Transparent,3,6));Grid.SetColumn(cell,col);
+   cell.BorderBrush=C("303640");cell.BorderThickness=new Thickness(col==0?0:1,0,0,0);
+  }
+  dataLine.MinWidth=width*.89;
+  updating=false;
+ }
+ void Mark(int mark){
+  var p=s.Current;if(p==null)return;
+  s.Mark(mark);Render();Notice(p.Name+"    "+NameOf(mark));
+ }
+ void Undo(){if(s.Undo.Count==0)return;s.Back();pin=null;Render();Notice(L("已撤销标记"));}
+ void Go(int d){s.Go(d);Render();}
+ void GridMode(){grid=!grid;pin=null;Render();}
+ void Compare(){
+  if(pin!=null){pin=null;Render();return;}
+  if(s.Visible.Count<2){Notice(L("对比至少需要两张照片"));return;}
+  grid=false;pin=s.Current;Go(s.Position==s.Visible.Count-1?-1:1);
+ }
+ bool oldBar,oldSide;
+ void Full(){
+  if(!fullscreen){
+   previous=WindowState;oldBar=bar.IsVisible;oldSide=side.IsVisible;
+   WindowState=WindowState.FullScreen;
+  }else WindowState=previous;
+  fullscreen=!fullscreen;
+  bar.IsVisible=tools.IsVisible=!fullscreen&&oldBar;side.IsVisible=!fullscreen&&oldSide;
+  bottom.IsVisible=caption.IsVisible=!fullscreen;
+  buttons["side"].Content=side.IsVisible?L("收起分类"):L("展开分类");
+  buttons["tools"].Content=bar.IsVisible?L("收起工具栏"):L("展开工具栏");
+  Render();
+ }
+ void Back(){if(overlay!=null){Dismiss();return;}if(fullscreen)Full();else if(grid)GridMode();else if(pin!=null)Compare();else Zoom(0);}
+ void ActionFor(int i){
+  switch(i){
+   case 0:Go(-1);break;case 1:Go(1);break;case 2:Step(1.25,right,picture);break;case 3:Step(.8,right,picture);break;
+   case 4:Zoom(0);break;case 5:Toggle();break;case 6:Undo();break;case 7:Mark(-1);break;case 8:Mark(0);break;
+   case 9:GridMode();break;case 10:Compare();break;case 11:Full();break;case 12:Mark(s.Recent);break;
+   default:if(i is >=13 and <=21)Mark(i-12);break;
+  }
+ }
+ readonly HashSet<Key> held=new();
+ void HandleKey(object source,KeyEventArgs e){
+  if(busy||scale.IsDropDownOpen||filter.IsDropDownOpen)return;
+  var k=e.Key;
+  if(overlay!=null){
+   if(k==Key.Escape){Dismiss();e.Handled=true;}
+   else if(capture!=null){capture(k);e.Handled=true;}
+   return;
+  }
+  if(k==Key.Z&&(e.KeyModifiers.HasFlag(KeyModifiers.Control)||e.KeyModifiers.HasFlag(KeyModifiers.Meta))){Undo();e.Handled=true;return;}
+  if(e.KeyModifiers!=KeyModifiers.None)return;
+  if(k==Key.Escape){Back();e.Handled=true;return;}
+  if(k==Key.PageDown||k==Key.PageUp){Go(k==Key.PageDown?12:-12);e.Handled=true;return;}
+  if(k>=Key.NumPad1&&k<=Key.NumPad9)k=Key.D1+(k-Key.NumPad1);
+  int i=k switch{Key.Up=>0,Key.Down=>1,Key.Right=>2,Key.Left=>3,_=>Array.IndexOf(cfg.Keys,k==Key.Oem3?"Oem3":k.ToString())};
+  if(i<0)return;e.Handled=true;
+  if(i<4||held.Add(e.Key))ActionFor(i);
+ }
+ void Render(){
+  int v=++epoch;var p=s.Current;
+  var counts=new int[11];foreach(var x in s.Album.Pics)counts[x.Mark+1]++;
+  int all=s.Album.Pics.Count,marked=all-counts[1];
+  progress.Text=(English?$"Marked {marked}/{all}    Left {counts[1]}":$"已标记 {marked} / {all}     未标记 {counts[1]}");meter.Value=100.0*marked/Math.Max(1,all);
+  for(int m=1;m<=9;m++){
+   var b=catButtons[m-1];var line=new DockPanel();Docked(line,Txt(counts[m+1].ToString(),12,Dim),Dock.Right);
+   Add(line,Txt(H(12+m)+"    "+NameOf(m),13,Tone(m)));b.Content=line;
+   b.Background=p?.Mark==m?C("404955"):ControlBg;Tip(b,NameOf(m));b.IsEnabled=p!=null;
+  }
+  buttons["remove"].Content=H(7)+L("    删除     ")+counts[0];buttons["remove"].IsEnabled=p!=null;
+  buttons["remove"].Background=p?.Mark==-1?C("593036"):ControlBg;
+  buttons["recent"].Content=H(12)+L("   入选到「")+cfg.Groups[s.Recent-1]+(English?"”":"」");
+  buttons["recent"].IsEnabled=p!=null;buttons["undo"].IsEnabled=s.Undo.Count>0;
+  buttons["clear"].IsEnabled=p!=null&&p.Mark!=0;buttons["apply"].IsEnabled=marked>0;
+  buttons["restore"].IsEnabled=s.Last!=null;buttons["grid"].Content=(grid?L("大图  "):L("网格  "))+H(9);
+  buttons["compare"].Content=(pin==null?L("对比  "):L("结束对比  "))+H(10);
+  buttons["zoom"].IsEnabled=scale.IsEnabled=!grid&&p!=null;
+  total.Text=(English?$"JPG  {all}     Unmatched RAW  {s.Album.Loose.Count}     Conflicts  {s.Album.Problems}":$"JPG  {all}     未匹配 RAW  {s.Album.Loose.Count}     冲突  {s.Album.Problems}");
+  Say(s.Opened?cfg.J+(cfg.J==cfg.R?"":"   /   RAW   "+cfg.R):L("↑ ↓ 翻片      ← 缩小    → 放大      双击 100%     拖动平移"));
+  updating=true;filter.SelectedIndex=s.Filter;updating=false;
+  file.Text=p==null?"":$"{s.Position+1} / {s.Visible.Count}      "+(pin==null?"":pin.Name+"   |   ")+p.Name+"    "+(p.Issue!=""?L(p.Issue):p.R==null?L("仅 JPG"):"+ "+Path.GetExtension(p.R)[1..].ToUpperInvariant())+"    ·    "+NameOf(p.Mark);
+  Tip(file,file.Text);
+  var welcome=stage.Children.OfType<StackPanel>().First();welcome.IsVisible=p==null;
+  ((TextBlock)welcome.Children[0]).Text=s.Opened?L("当前范围没有照片"):L("从一组照片开始");
+  thumbPane.IsVisible=p!=null&&!grid&&!fullscreen;
+  dataLine.IsVisible=p!=null&&!grid;gallery.IsVisible=p!=null&&grid;view.IsVisible=p!=null&&!grid;
+  strip.Children.Clear();gallery.Content=null;
+  if(p==null)return;
+  if(grid){_=ShowGrid(v);return;}
+  left.IsVisible=pin!=null;view.ColumnDefinitions=new ColumnDefinitions(pin!=null?"*,*":"0,*");Grid.SetColumn(right,1);
+  if(pin!=null)_=Paint(reference,pin,zoom==0?1800:0,v);
+  _=Paint(picture,p,zoom==0?1800:0,v);
+  int start=Math.Clamp(s.Position-3,0,Math.Max(0,s.Visible.Count-7));
+  if(!fullscreen)for(int i=start;i<Math.Min(s.Visible.Count,start+7);i++)Add(strip,Tile(i,v,false));
+  SizeStrip();_=Warm(v);
+ }
+ void SizeStrip(){foreach(var b in strip.Children)b.Height=Math.Clamp((thumbPane.Bounds.Height-44)/7,34,96);}
+ Button Tile(int i,int v,bool large){
+  var x=s.Visible[i];var b=Btn("",()=>{if(v==epoch){s.Position=i;grid=false;Render();}});
+  b.Padding=new Thickness(2);b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.VerticalContentAlignment=VerticalAlignment.Stretch;
+  b.HorizontalAlignment=HorizontalAlignment.Stretch;b.Background=i==s.Position?Mint:ControlBg;Tip(b,x.Name);
+  var stack=new DockPanel{Background=Body};b.Content=stack;
+  if(large){
+   b.Height=158;
+   var line=Docked(stack,new DockPanel{Margin=new Thickness(5,3)},Dock.Bottom);
+   if(x.Mark!=0)Docked(line,Txt(NameOf(x.Mark),12,Tone(x.Mark)),Dock.Right).MaxWidth=78;
+   Add(line,Txt(x.Name,12));
+  }
+  var frame=Add(stack,new Grid());var pic=Add(frame,new Image{Stretch=Stretch.Uniform});
+  if(!large&&x.Mark!=0){var badge=Add(frame,Box(Txt(x.Mark<0?"X":x.Mark.ToString(),12,Tone(x.Mark)),Body,5,1,3));badge.HorizontalAlignment=HorizontalAlignment.Left;badge.VerticalAlignment=VerticalAlignment.Bottom;}
+  _=Paint(pic,x,288,v);return b;
+ }
+ async Task Paint(Image img,Photo p,int size,int v){
+  try{
+   if(img==picture){foreach(var cell in values.Values)cell.Text="—";}
+   if(img.Tag is not Frame||img==picture||img==reference){img.Source=null;img.Tag=null;}
+   var frame=await pool.Get(p,size,()=>epoch==v);if(epoch!=v||frame==null)return;
+   img.Tag=frame;img.Source=frame.Image;
+   if(img==picture||img==reference){
+    if(img==picture)foreach(var (id,cell) in values){
+     var val=frame.Info.Data[id];cell.Text=string.IsNullOrWhiteSpace(val)?"—":Metadata(id,val);
+     Tip(cell,Shot.Labels[id]+"   "+cell.Text);
+    }
+    Fit();
+   }
+  }catch(Exception ex){if(v==epoch&&img==picture)Say(L("读取失败   ")+ex.Message);}
+ }
+ async Task Warm(int v){
+  await Task.Delay(110);if(epoch!=v||zoom!=0)return;
+  foreach(int i in new[]{s.Position+1,s.Position-1}){
+   if(v!=epoch)return;if(i>=0&&i<s.Visible.Count)try{await pool.Get(s.Visible[i],1800,()=>v==epoch);}catch{}
+  }
+ }
+
+ readonly Dictionary<string,string> days=new();
+ sealed record DateRow(string Title,int[] Ids);
+ async Task ShowGrid(int v){
+  try{
+   var photos=s.Visible.ToArray();Say(L("读取拍摄日期…"));
+   var need=photos.Where(p=>!days.ContainsKey(p.Key)).ToArray();
+   foreach(var chunk in need.Chunk(80)){
+    var result=await Task.Run(()=>chunk.Select(p=>(p.Key,Shot.Read(p.J).Day)).ToArray());
+    foreach(var pair in result)days[pair.Key]=pair.Day;
+    if(v!=epoch)return;
+   }
+   var groups=Enumerable.Range(0,photos.Length).GroupBy(i=>days[photos[i].Key]).OrderByDescending(g=>g.Key,StringComparer.Ordinal).ToList();
+   var rows=new List<DateRow>();int focus=0;
+   foreach(var g in groups){
+    string day=g.Key==""?L("日期未知"):g.Key;
+    int line=0;
+    foreach(var ids in g.Chunk(4)){
+     if(ids.Contains(s.Position))focus=rows.Count;
+     rows.Add(new DateRow(line++==0?(English?$"{day}     ·     {g.Count()}":$"{day}     ·     {g.Count()} 张"):null,ids));
+    }
+   }
+   var box=new ListBox{Background=Body,BorderThickness=new Thickness(0),ItemsSource=rows,Focusable=false};
+   box.ItemTemplate=new Avalonia.Controls.Templates.FuncDataTemplate<DateRow>((row,_)=>{
+    var stack=Stack(7);if(epoch!=v||row==null)return stack;
+    if(row.Title!=null)Add(stack,Txt(row.Title,14,Mint));
+    var cells=Add(stack,new UniformGrid{Columns=4,Rows=1});
+    foreach(int n in row.Ids){var t=Tile(n,v,true);t.Margin=new Thickness(4);Add(cells,t);}
+    return stack;
+   });
+   gallery.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;
+   gallery.Content=box;
+   Dispatcher.UIThread.Post(()=>{if(v==epoch)box.ScrollIntoView(focus);},DispatcherPriority.Loaded);
+   Say(English?$"By capture date    ·    Groups {groups.Count}    ·    Photos {photos.Length}":$"拍摄日期   /   {groups.Count} 组     ·     {photos.Length} 张");
+  }catch(Exception ex){Say(ex.Message);}
+ }
+ double zoom,cx=.5,cy=.5;
+ readonly double[] levels={0,.1,.25,.5,.75,1,1.25,1.5,2,3,4,6,8};
+ string scaleStamp="";
+ void BindPane(Canvas pane,Image img){
+  IPointer heldPointer=null;Point last=default;
+  pane.SizeChanged+=(_,_)=>Fit();
+  pane.PointerPressed+=(_,e)=>{
+   var q=e.GetCurrentPoint(pane);last=q.Position;
+   int which=q.Properties.IsXButton1Pressed?0:q.Properties.IsXButton2Pressed?1:q.Properties.IsMiddleButtonPressed?2:-1;
+   if(which>=0){e.Handled=true;ActionFor(cfg.MouseKeys[which]);return;}
+   if(!q.Properties.IsLeftButtonPressed)return;
+   if(e.ClickCount==2){if(zoom==0)Step(1,pane,img,last,true);else Zoom(0);return;}
+   if(zoom>0){heldPointer=e.Pointer;e.Pointer.Capture(pane);e.Handled=true;}
+  };
+  pane.PointerMoved+=(_,e)=>{
+   if(heldPointer!=e.Pointer||zoom==0||img.Source==null)return;
+   var now=e.GetPosition(pane);Pan(pane,img,now.X-last.X,now.Y-last.Y);last=now;
+  };
+  pane.PointerReleased+=(_,e)=>{if(e.Pointer==heldPointer){heldPointer=null;e.Pointer.Capture(null);}};
+  pane.PointerCaptureLost+=(_,_)=>heldPointer=null;
+  pane.PointerWheelChanged+=(_,e)=>{
+   if(e.Delta.Y==0)return;e.Handled=true;
+   if(cfg.WheelFlip&&!e.KeyModifiers.HasFlag(KeyModifiers.Control))Go(e.Delta.Y>0?-1:1);
+   else Step(Math.Pow(1.25,Math.Clamp(e.Delta.Y,-3,3)),pane,img,e.GetPosition(pane));
+  };
+  pane.GestureRecognizers.Add(new PinchGestureRecognizer());
+  double pinch=1;
+  pane.AddHandler(Gestures.PinchEvent,(_,e)=>{
+   if(e.Scale>0){Step(e.Scale/pinch,pane,img,e.ScaleOrigin);pinch=e.Scale;}e.Handled=true;
+  });
+  pane.AddHandler(Gestures.PinchEndedEvent,(_,e)=>pinch=1);
+ }
+ void Pan(Canvas pane,Image img,double dx,double dy){
+  double w=pane.Bounds.Width,h=pane.Bounds.Height;
+  cx=img.Width<=w?.5:(w*.5-Math.Clamp(Canvas.GetLeft(img)+dx,w-img.Width,0))/img.Width;
+  cy=img.Height<=h?.5:(h*.5-Math.Clamp(Canvas.GetTop(img)+dy,h-img.Height,0))/img.Height;
+  Fit();
+ }
+ void Step(double ratio,Canvas pane,Image img,Point? cursor=null,bool actual=false){
+  if(grid||img.Tag is not Frame f||img.Width<=0||img.Height<=0)return;
+  double w=pane.Bounds.Width,h=pane.Bounds.Height;var pt=cursor??new Point(w/2,h/2);
+  double newZoom=actual?1:Math.Clamp(img.Width/f.Width*RenderScaling*ratio,.025,8);
+  cx=Math.Clamp((pt.X-Canvas.GetLeft(img))/img.Width+(actual?0:(w*.5-pt.X)*RenderScaling/(newZoom*f.Width)),0,1);
+  cy=Math.Clamp((pt.Y-Canvas.GetTop(img))/img.Height+(actual?0:(h*.5-pt.Y)*RenderScaling/(newZoom*f.Height)),0,1);
+  Zoom(newZoom);
+ }
+ void Zoom(double next){
+  if(grid||s.Current==null)return;
+  bool reload=(zoom==0)!=(next==0);zoom=next;
+  if(zoom==0)cx=cy=.5;
+  Fit();if(reload)Render();
+ }
+ void Toggle()=>Zoom(zoom==0?1:0);
+ static double Offset(double viewSize,double size,double center)=>size<=viewSize?(viewSize-size)/2:Math.Clamp(viewSize*.5-center*size,viewSize-size,0);
+ void Fit(){
+  foreach(var (pane,img) in new[]{(left,reference),(right,picture)}){
+   if(!pane.IsVisible||img.Tag is not Frame f||pane.Bounds.Width<=0||pane.Bounds.Height<=0)continue;
+   double w=pane.Bounds.Width,h=pane.Bounds.Height;
+   double fit=Math.Min(w/f.Width,h/f.Height);
+   double factor=zoom==0?fit:zoom/RenderScaling;
+   img.Width=f.Width*factor;img.Height=f.Height*factor;
+   Canvas.SetLeft(img,Offset(w,img.Width,cx));Canvas.SetTop(img,Offset(h,img.Height,cy));
+   if(pane!=right)continue;
+   string title=(English?$"Fit  {fit*RenderScaling*100:0.#}%":$"适应  {fit*RenderScaling*100:0.#}%");
+   string stamp=title+zoom;
+   buttons["zoom"].Content=(zoom==0?"100%":L("适应"))+"  "+H(5);
+   if(stamp==scaleStamp)continue;
+   scaleStamp=stamp;updating=true;
+   var choices=levels.Select(z=>z==0?title:$"{z*100:0}%").ToList();
+   int idx=Array.FindIndex(levels,z=>Math.Abs(z-zoom)<.0001);
+   if(idx<0){idx=choices.Count;choices.Add($"{zoom*100:0.#}%");}
+   scale.ItemsSource=choices;scale.SelectedIndex=idx;updating=false;
+  }
+ }
+}

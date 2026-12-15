@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Framintly
+Name[zh]=帧萃
+GenericName=Photo Culling
+GenericName[zh]=照片筛选
+Comment=Review photos and organize paired RAW files
+Comment[zh]=筛选照片并整理配对的 RAW 文件
+Exec=framintly
+Icon=framintly
+Terminal=false
+Categories=Graphics;Photography;
+Keywords=Photos;RAW;JPEG;Culling;
+StartupWMClass=Framintly

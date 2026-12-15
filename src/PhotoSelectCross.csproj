@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType>
+  <TargetFramework>net10.0</TargetFramework>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>disable</Nullable>
+  <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  <ApplicationManifest>app.manifest</ApplicationManifest>
+  <Version>0.1.4</Version><AssemblyName>Framintly</AssemblyName><Product>帧萃 · Framintly</Product><AssemblyTitle>帧萃 · Framintly</AssemblyTitle><Description>帧萃 · Framintly</Description><ApplicationIcon>../assets/icons/PhotoSelect.ico</ApplicationIcon>
+ </PropertyGroup>
+ <ItemGroup><EmbeddedResource Include="../assets/icons/png/PhotoSelect-256.png" LogicalName="PhotoSelectIcon"/>
+  <PackageReference Include="Avalonia.Desktop" Version="11.3.23"/>
+  <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23"/>
+  <PackageReference Include="MetadataExtractor" Version="2.9.3"/>
+  <Content Include="../native/target/release/*photo_pairs.dll;../native/target/release/*photo_pairs.dylib;../native/target/release/*photo_pairs.so" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+ </ItemGroup>
+</Project>

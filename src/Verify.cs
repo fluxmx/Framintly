@@ -1,0 +1,156 @@
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+sealed partial class MainWindow{
+ public async Task Verify(string dir){
+  int n=0;
+  void Test(bool ok,string label){
+   File.AppendAllText(Path.Combine(dir,"checks.txt"),(ok?"PASS ":"FAIL ")+label+"\n");
+   if(!ok)throw new Exception(label);n++;
+  }
+  async Task Capture(string title){
+   await Task.Delay(450);UpdateLayout();
+   using var bmp=new RenderTargetBitmap(new PixelSize((int)Bounds.Width,(int)Bounds.Height),new Vector(96,96));
+   bmp.Render(this);bmp.Save(Path.Combine(dir,title+".png"));
+  }
+  async Task Wait(Func<bool> done){
+   for(int i=0;i<120;i++){if(done())return;await Task.Delay(90);}
+   throw new TimeoutException(status.Text+" "+toast.Text);
+  }
+  void Click(Button b)=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  void Confirm()=>Click((Button)actions.Children.Last());
+  void KeyPress(Key k){HandleKey(this,new KeyEventArgs{Key=k,RoutedEvent=KeyDownEvent});held.Clear();}
+  string j=Path.Combine(dir,"试选 JPG"),r=Path.Combine(dir,"RAW");Directory.CreateDirectory(j);Directory.CreateDirectory(r);
+  var album=Album.Scan(Path.GetFullPath("Samples"),Path.GetFullPath("Samples"));
+  Test(album.Pics.Count==3&&album.Pics.All(p=>p.R!=null),"Rust same directory");
+  foreach(var p in album.Pics){File.Copy(p.J,Path.Combine(j,p.Name));File.Copy(p.R,Path.Combine(r,Path.GetFileName(p.R)));}
+  string loose=Path.Combine(r,"extra.CR3");File.WriteAllText(loose,"fixture");
+  bool initial=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="zh";
+  Test(initial==English && cfg.UiLanguage=="system" && cfg.Groups[1]==(initial?"Client Delivery":"客户交付"),"system language and new folder defaults");
+  foreach(var c in new[]{"zh-CN","zh-Hant","zh-HK","en-US","de-DE","ja-JP","fr-FR"})
+   Test(global::Language.UsesEnglish("system",new System.Globalization.CultureInfo(c))==!c.StartsWith("zh"),"locale "+c);
+  await Capture("start");await Open(j,r);await Wait(()=>picture.Source!=null);
+  Test(s.Album.Loose.Count==1&&s.Album.Pics.All(p=>p.R!=null),"split pair and orphan");
+  Test(cfg.Auto&&cfg.Move,"auto advance and move defaults");
+  await Capture("window");Test(values[5].Text=="ISO 200"&&values[7].Text.StartsWith("2023-09-17"),"ISO & date");
+  Test(values[1].Text.Contains("600")&&values[4].Text=="1/80 s","lens and shutter");
+  Test(strip.Children.Count==3,"filmstrip");
+  var positions=values.Values.Select(t=>t.TranslatePoint(default,this)).ToArray();
+  KeyPress(Key.Down);await Wait(()=>picture.Source!=null);await Task.Delay(180);
+  Test(s.Position==1&&values[1].Text=="—"&&values[5].Text=="ISO 100","next & missing lens");
+  Test(positions.SequenceEqual(values.Values.Select(t=>t.TranslatePoint(default,this))),"EXIF stable");
+  KeyPress(Key.Up);await Wait(()=>picture.Source!=null);Test(s.Position==0,"previous");
+  KeyPress(Key.Space);await Wait(()=>picture.Source!=null);
+  Test(zoom==1&&Math.Abs(picture.Width*RenderScaling-1912)<1,"100 percent zoom");
+  KeyPress(Key.Right);Test(zoom>1,"zoom in");KeyPress(Key.Left);Test(Math.Abs(zoom-1)<.001,"zoom out");
+  var x=Canvas.GetLeft(picture);Pan(right,picture,35,10);Test(Math.Abs(Canvas.GetLeft(picture)-x-35)<1,"pan");
+  KeyPress(Key.Q);KeyPress(Key.C);await Wait(()=>reference.Source!=null);Test(pin!=null&&s.Position==1,"compare");KeyPress(Key.C);
+  KeyPress(Key.G);await Wait(()=>gallery.Content!=null);await Capture("grid");
+  Test(gallery.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("2023-09-17")==true),"grid capture dates");
+  KeyPress(Key.G);KeyPress(Key.Up);KeyPress(Key.D3);Test(s.Position==1&&s.Album.Pics[0].Mark==3,"category");
+  KeyPress(Key.Z);Test(s.Position==0&&s.Current.Mark==0,"undo");
+  KeyPress(Key.D2);KeyPress(Key.Up);KeyPress(Key.Oem3);Test(s.Album.Pics[0].Mark==0,"clear");
+  KeyPress(Key.Up);KeyPress(Key.D2);KeyPress(Key.X);await Open(j,r);
+  Test(s.Position==2&&s.Album.Pics[1].Mark==-1&&s.Album.Pics[0].Mark==2,"persist marks");
+  filter.SelectedIndex=12;Test(s.Visible.Count==1,"filter");filter.SelectedIndex=0;
+  cfg.Groups[8]="My Favorites";
+  var names=cfg.Groups.ToArray();var position=s.Position;
+  var conflict=new[]{"精修","Retouch"};
+  Test(Prefs.LocalizeGroups(conflict,true).SequenceEqual(conflict),"custom name wins collision");
+  var oldConfig=new Prefs{UiLanguage=initial?"zh":"en",Groups=names};
+  var migration=Path.Combine(dir,"migration");
+  Store.Save(Path.Combine(migration,"options.xml"),oldConfig);
+  var upgraded=new Session(migration).Config;
+  Test(upgraded.Groups[1]==(initial?"客户交付":"Client Delivery")&&upgraded.Groups[8]=="My Favorites","upgrade existing settings");
+  global::Language.Apply(cfg.UiLanguage);
+  async Task ChangeLanguage(int index){
+   Click(buttons["settings"]);await Task.Delay(150);
+   panel.GetVisualDescendants().OfType<ComboBox>().Single().SelectedIndex=index;
+   var inputs=panel.GetVisualDescendants().OfType<TextBox>().Where(t=>t.MaxLength==60).ToArray();
+   Test(inputs[1].Text==((index==0?initial:index==2)?"Client Delivery":"客户交付")&&inputs[8].Text=="My Favorites","preview folder names "+string.Join("|",inputs.Select(input=>input.Text)));
+   Confirm();
+   await Wait(()=>picture.Source!=null);
+  }
+  await ChangeLanguage(initial?1:2);
+  Test(English!=initial&&buttons["open"].Content.ToString()==(initial?"打开目录":"Open folder"),"live switch");
+  Test(new Session(dir).Config.UiLanguage==(initial?"zh":"en")&&English!=initial,"language persisted");
+  Test(cfg.Groups.Take(8).Zip(names).All(pair=>pair.First!=pair.Second)&&cfg.Groups[8]=="My Favorites","translate defaults only");
+  var pending=s.Album.Pics[0];
+  var destination=initial?"客户交付":"Client Delivery";
+  var targets=Plan.Make(new[]{pending},cfg).Ops;
+  Test(targets.Count==2&&targets.All(op=>Path.GetFileName(Path.GetDirectoryName(op.To))==destination),"localized JPG and RAW destinations");
+  await Review(false);await Task.Delay(200);
+  Test(panel.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text==destination),"localized review");
+  Dismiss();
+  Test(position==s.Position&&s.Album.Pics[0].Mark==2&&s.Album.Pics[1].Mark==-1,"preserve folders and marks");
+  await ChangeLanguage(0);
+  Test(names.SequenceEqual(cfg.Groups)&&initial==English&&new Session(dir).Config.UiLanguage=="system","return to system");
+  Settings();await Capture("settings");
+  panel.GetVisualDescendants().OfType<CheckBox>().First(t=>t.Content as string=="ISO").IsChecked=false;Confirm();
+  Test(!values.ContainsKey(5)&&cfg.Fields==new Session(dir).Config.Fields,"custom fields");
+  Bindings();await Capture("keys");
+  Click(panel.GetVisualDescendants().OfType<Button>().First(b=>(b.Content as string??"").StartsWith(L("上一张"))));
+  KeyPress(Key.T);Confirm();Test(new Session(dir).Config.Keys[0]=="T","persist key bindings");
+  KeyPress(Key.Down);KeyPress(Key.T);Test(s.Position==0,"custom previous key");
+  Fold(true);Fold(false);Test(!bar.IsVisible&&!side.IsVisible,"collapse controls");Fold(false);Fold(true);
+  var orig=s.Album.Pics[0];var del=s.Album.Pics[1];var kept=s.Album.Pics[2];var hash=Plan.Hash(orig.J);
+  await Review(false);await Task.Delay(300);
+  var groups=panel.GetVisualDescendants().OfType<Button>().Where(b=>b.Content is Grid).ToArray();
+  Test(groups.Length==2&&groups.All(b=>b.Bounds.Width>700),"category width");
+  foreach(var button in groups)Click(button);
+  await Capture("review");
+  Test(panel.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text==orig.Name),"expanded filenames");
+  Test(panel.GetVisualDescendants().OfType<TextBlock>().Count(t=>t.Text==L("移动"))==2,"review grouped move");
+  var move=panel.GetVisualDescendants().OfType<CheckBox>().First();move.IsChecked=false;UpdateLayout();
+  Test(panel.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text==L("复制")),"review copy toggle");
+  move.IsChecked=true;Confirm();await Wait(()=>!busy&&s.Album.Pics.Count==1);
+  Test(!File.Exists(orig.J)&&!File.Exists(orig.R)&&File.Exists(Path.Combine(j,cfg.Groups[1],orig.Name)),"moved pair");
+  Test(File.Exists(Path.Combine(j,"dustbin",del.Name))&&File.Exists(Path.Combine(r,"dustbin",Path.GetFileName(del.R))),"dustbin");
+  Test(File.Exists(kept.J)&&File.Exists(kept.R),"unmarked left alone");
+  Restore();Confirm();await Wait(()=>!busy&&s.Album.Pics.Count==3);
+  Test(Plan.Hash(orig.J)==hash&&File.Exists(del.R),"restore");
+  await Loose();await Capture("loose");Test(s.Album.Loose.All(p=>p.Mark==0),"loose starts unchecked");
+  panel.GetVisualDescendants().OfType<CheckBox>().First().IsChecked=true;Confirm();await Task.Delay(200);Confirm();await Wait(()=>!busy&&!File.Exists(loose));
+  Test(File.Exists(Path.Combine(r,"dustbin","extra.CR3")),"orphan");
+  await s.Restore();Test(File.Exists(loose),"orphan restore");
+  var first=s.Album.Pics[0];first.Mark=1;var plan=Plan.Make(new[]{first},new Prefs{Move=false});
+  await s.Execute(plan,new(){first},false,k=>{});Test(plan.Ops.Count==2&&plan.Ops.All(o=>File.Exists(o.From)&&File.Exists(o.To)),"copy");
+  Test(Plan.Make(new[]{first},new Prefs()).Ops.Count==0,"collision skipped");await s.Restore();
+  Test(plan.Ops.All(o=>File.Exists(o.From)&&!File.Exists(o.To)),"undo copy");
+  var other=Path.Combine(dir,"formats");Directory.CreateDirectory(other);
+  foreach(var ext in Album.Formats){File.WriteAllText(Path.Combine(other,ext+".jpg"),"fixture");File.WriteAllText(Path.Combine(other,ext.ToUpperInvariant()+"."+ext),"fixture");}
+  Test(Album.Scan(other,other).Pics.Count(p=>p.R!=null)==28,"28 extensions");
+  File.WriteAllText(Path.Combine(other,"cr3.dng"),"ambiguous");Test(Album.Scan(other,other).Problems==1,"ambiguous");
+  var safe=Path.Combine(dir,"safety");Directory.CreateDirectory(safe);
+  File.WriteAllText(Path.Combine(safe,"abc.jpg"),"one");File.WriteAllText(Path.Combine(safe,"abc.nef"),"two");
+  var item=Album.Scan(safe,safe).Pics.Single();item.Mark=1;
+  var race=Plan.Make(new[]{item},new Prefs());
+  Directory.CreateDirectory(Path.GetDirectoryName(race.Ops.Last().To));
+  File.WriteAllText(race.Ops.Last().To,"existing");
+  bool failed=false;
+  try{race.Run(Path.Combine(dir,"collision.xml"),_=>{});}catch(IOException){failed=true;}
+  Test(failed&&File.Exists(item.J)&&File.Exists(item.R)&&File.ReadAllText(race.Ops.Last().To)=="existing","late collision rollback");
+  item.Mark=2;var edited=Plan.Make(new[]{item},new Prefs{Move=false});var editlog=Path.Combine(dir,"edited.xml");
+  edited.Run(editlog,_=>{});File.AppendAllText(edited.Ops.Last().To,"user");
+  failed=false;try{Plan.Restore(editlog);}catch(IOException){failed=true;}
+  Test(failed&&File.Exists(edited.Ops.Last().To),"preserve modified copy");
+  if(OperatingSystem.IsLinux()){
+   var linux=Path.Combine(dir,"多语言 & spaces");Directory.CreateDirectory(linux);
+   void Seed(string name)=>File.WriteAllText(Path.Combine(linux,name),"fixture");
+   Seed("山 顶.jpg");Seed("山 顶.NEF");
+   var pair=Album.Scan(linux,linux).Pics.Single();
+   Test(pair.R!=null,"Unicode Linux paths");
+   Seed("山 顶.JPG");
+   Test(Album.Scan(linux,linux).Problems==1,"case-only duplicate skipped");
+   Seed("link.jpg");File.CreateSymbolicLink(Path.Combine(linux,"link.CR3"),pair.R);
+   Test(Album.Scan(linux,linux).Pics.Single(p=>p.Name=="link.jpg").Issue!="","symlink pair blocked");
+   Seed("safe.jpg");var safePick=Album.Scan(linux,linux).Pics.Single(p=>p.Name=="safe.jpg");
+   safePick.Mark=1;Directory.CreateSymbolicLink(Path.Combine(linux,cfg.Groups[0]),safe);
+   Test(Plan.Make(new[]{safePick},cfg).Ops.Count==0,"symlink destination blocked");
+   Width=1000;Height=680;await Capture("compact");
+   Test(buttons["apply"].Bounds.Height>0&&buttons["apply"].TranslatePoint(default,this)?.Y<Bounds.Height,"small desktop controls");
+  }
+  File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
+ }
+}
+
+
