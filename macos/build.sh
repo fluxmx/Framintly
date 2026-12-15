@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 test "$(uname -sm)" = "Darwin arm64"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+swiftc -typecheck macos/Fixtures.swift
 cargo test --locked --manifest-path native/Cargo.toml
 cargo build --locked --manifest-path native/Cargo.toml --release
 version=$(sed -n 's/.*<Version>\([^<]*\)<.*/\1/p' src/PhotoSelectCross.csproj)
@@ -16,7 +17,7 @@ sed "s/@VERSION@/$version/g" macos/Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 for f in "$bin/Framintly" "$bin/libphoto_pairs.dylib" "$bin/libAvaloniaNative.dylib"; do
   file "$f"
-  lipo -verify_arch arm64 "$f"
+  lipo "$f" -verify_arch arm64
 done
 for f in "$bin/"*.dylib; do codesign --force --sign - "$f"; done
 codesign --force --sign - "$app"
