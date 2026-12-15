@@ -1,0 +1,209 @@
+name: Desktop release
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+    paths: ['.github/release-request']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: desktop-release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: resolve
+        env:
+          MANUAL: ${{ inputs.tag }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [[ -n "$MANUAL" ]]; then tag="$MANUAL"
+          elif [[ "$GITHUB_REF_TYPE" == branch ]]; then tag=$(cat .github/release-request); fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha=$(git rev-parse "refs/tags/$tag^{commit}")
+          git merge-base --is-ancestor "$sha" origin/main
+          git show "$sha:src/PhotoSelectCross.csproj" | grep -F "<Version>${tag#v}</Version>"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+  mac:
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          mkdir -p Samples
+          swift macos/Fixtures.swift Samples
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples
+          path: Samples/
+          retention-days: 1
+      - run: |
+          set -o pipefail
+          bash macos/build.sh 2>&1 | tee mac.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-mac
+          path: |
+            mac.log
+            checks/**/checks.txt
+            checks/**/startup.log
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-mac
+          path: dist/osx-arm64/*.dmg
+          if-no-files-found: error
+          retention-days: 3
+  desktop:
+    needs: [version, mac]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: samples
+          path: Samples
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          Start-Transcript -Path windows.log
+          cargo test --locked --manifest-path native/Cargo.toml
+          cargo build --locked --release --manifest-path native/Cargo.toml
+          dotnet publish src/PhotoSelectCross.csproj -c Release -r win-x64 --self-contained true -o win -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None
+          New-Item -ItemType Directory checks,packages
+          $proc=Start-Process -FilePath win/Framintly.exe -ArgumentList '--verify',"$PWD\checks",'en-US' -WindowStyle Hidden -PassThru
+          if(!$proc.WaitForExit(120000)){ throw "Timed out" }
+          Get-Content checks/run-*/checks.txt
+          if($proc.ExitCode -ne 0 -or !(Select-String -Path checks/run-*/checks.txt -Pattern '^TOTAL[0-9]+')){throw "Verification failed"}
+          Copy-Item win/Framintly.exe "packages/Framintly-$($env:TAG.Substring(1))-win-x64.exe"
+          Stop-Transcript
+      - if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          exec > >(tee linux.log) 2>&1
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends squashfs-tools desktop-file-utils xvfb xauth fonts-noto-cjk libfontconfig1 libxrandr2 libx11-xcb1 libxcursor1 libxi6 libxrender1 libsm6 dbus-x11
+          mkdir -p tools/feed packages
+          curl --fail -sSL --retry 3 -H 'Accept: application/octet-stream' https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o tools/runtime-x86_64
+          dotnet restore src/PhotoSelectCross.csproj --runtime linux-x64 -p:SelfContained=true --packages "$RUNNER_TEMP/nuget"
+          find "$RUNNER_TEMP/nuget" -name '*.nupkg' -exec cp {} tools/feed/ \;
+          bash linux/build.sh
+          dpkg-deb -x dist/linux-x64/*.deb "$RUNNER_TEMP/deb"
+          for app in "$RUNNER_TEMP/deb/usr/bin/framintly" "$PWD"/dist/linux-x64/*.AppImage; do
+            dir=$(mktemp -d "$PWD/checks-XXXXXX")
+            APPIMAGE_EXTRACT_AND_RUN=1 timeout 120 xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- "$app" --verify "$dir" zh-CN
+            grep '^TOTAL' "$dir"/run-*/checks.txt
+          done
+          cp dist/linux-x64/*.deb dist/linux-x64/*.AppImage packages/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics-${{ runner.os }}
+          path: |
+            *.log
+            checks*/**/checks.txt
+            checks*/**/startup.log
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ runner.os }}
+          path: packages/
+          if-no-files-found: error
+          retention-days: 3
+  release:
+    needs: [version, mac, desktop]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      SHA: ${{ needs.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: diagnostics-*
+          path: diagnostics
+      - uses: actions/download-artifact@v4
+        if: needs.desktop.result == 'success' && needs.mac.result == 'success'
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: packages
+      - name: Verify downloads before publishing
+        if: needs.desktop.result == 'success' && needs.mac.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exec > >(tee publish.log) 2>&1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git rev-parse "$TAG^{commit}")" = "$SHA"
+          ver=${TAG#v}
+          files=("Framintly-$ver-arm64.dmg" "Framintly-$ver-win-x64.exe" "Framintly-$ver-x86_64.AppImage" "framintly_${ver}_amd64.deb")
+          cd packages
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --draft --prerelease --title "Framintly $ver · Preview" --notes-file ../.github/release-notes.md "${files[@]}" SHA256SUMS.txt
+          gh release download "$TAG" --dir "$RUNNER_TEMP/verify"
+          cmp SHA256SUMS.txt "$RUNNER_TEMP/verify/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP/verify" && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$TAG" --draft=false --prerelease
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets,tagName | tee ../verified.json
+          jq -e '.isDraft == false and .isPrerelease == true and (.assets|length)==5' ../verified.json
+      - name: Record release checks for SSH clients
+        if: always()
+        run: |
+          mkdir -p audit
+          echo "$GITHUB_RUN_ID $TAG $SHA" > audit/run.txt
+          echo "mac=${{ needs.mac.result }} desktop=${{ needs.desktop.result }}" >>audit/run.txt
+          if [ -d diagnostics ]; then cp -R diagnostics audit/; fi
+          for f in verified.json publish.log packages/SHA256SUMS.txt; do if test -f "$f"; then cp "$f" audit/; fi; done
+          export GIT_INDEX_FILE="$RUNNER_TEMP/release-index"
+          git read-tree --empty
+          git add -f -- audit
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          ref=$(git commit-tree "$(git write-tree)" -m "Release checks $GITHUB_RUN_ID")
+          git push origin "$ref:refs/heads/release-checks/$GITHUB_SHA-$GITHUB_RUN_ATTEMPT"
+          test -s verified.json
+
