@@ -1,0 +1,96 @@
+**********************
+PowerShell transcript start
+Start time: 20261215115659
+Username: runnervm97w80\runneradmin
+RunAs User: runnervm97w80\runneradmin
+Configuration Name: 
+Machine: runnervm97w80 (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\37dca162-a1cd-4f79-af48-62f9a2bcc548.ps1'
+Process ID: 792
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.26100
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+Transcript started, output file is windows.log
+
+
+
+
+    Directory: D:\a\Framintly\Framintly
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d----          12/15/2026 11:58 AM                checks
+d----          12/15/2026 11:58 AM                packages
+PASS Rust same directory
+PASS system language and new folder defaults
+PASS locale zh-CN
+PASS locale zh-Hant
+PASS locale zh-HK
+PASS locale en-US
+PASS locale de-DE
+PASS locale ja-JP
+PASS locale fr-FR
+PASS split pair and orphan
+PASS auto advance and move defaults
+PASS ISO & date
+PASS lens and shutter
+PASS filmstrip
+PASS next & missing lens
+PASS EXIF stable
+PASS previous
+PASS 100 percent zoom
+PASS zoom in
+PASS zoom out
+PASS pan
+PASS compare
+PASS grid capture dates
+PASS category
+PASS undo
+PASS clear
+PASS persist marks
+PASS filter
+PASS custom name wins collision
+PASS upgrade existing settings
+PASS preview folder names 精修|客户交付|作品集|分享|备选|分类 6|分类 7|分类 8|My Favorites
+PASS live switch
+PASS language persisted
+PASS translate defaults only
+PASS localized JPG and RAW destinations
+PASS localized review
+PASS preserve folders and marks
+PASS preview folder names Retouch|Client Delivery|Portfolio|Share|Alternates|Category 6|Category 7|Category 8|My Favorites
+PASS return to system
+PASS custom fields
+PASS persist key bindings
+PASS custom previous key
+PASS collapse controls
+PASS category width
+PASS expanded filenames
+PASS review grouped move
+PASS review copy toggle
+PASS moved pair
+PASS dustbin
+PASS unmarked left alone
+PASS restore
+PASS loose starts unchecked
+PASS orphan
+PASS orphan restore
+PASS copy
+PASS collision skipped
+PASS undo copy
+PASS 28 extensions
+PASS ambiguous
+PASS late collision rollback
+PASS preserve modified copy
+TOTAL61
+**********************
+PowerShell transcript end
+End time: 20261215115819
+**********************
