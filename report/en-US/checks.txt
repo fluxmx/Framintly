@@ -1,0 +1,32 @@
+PASS Rust same directory
+PASS system language and new folder defaults
+PASS locale zh-CN
+PASS locale zh-Hant
+PASS locale zh-HK
+PASS locale en-US
+PASS locale de-DE
+PASS locale ja-JP
+PASS locale fr-FR
+System.ArgumentException: The menu being updated does not match. (Parameter 'menu')
+   at Avalonia.Native.Interop.Impl.__MicroComIAvnMenuProxy.Update(IAvaloniaNativeFactory factory, NativeMenu menu)
+   at Avalonia.Native.AvaloniaNativeMenuExporter.SetMenu(IAvnWindow avnWindow, NativeMenu menu)
+   at Avalonia.Native.AvaloniaNativeMenuExporter.DoLayoutReset(Boolean forceUpdate)
+   at Avalonia.Native.AvaloniaNativeMenuExporter.SetNativeMenu(NativeMenu menu)
+   at Avalonia.Controls.NativeMenu.<>c.<.cctor>b__35_1(AvaloniaPropertyChangedEventArgs`1 args)
+   at Avalonia.Reactive.AnonymousObserver`1.OnNext(T value)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Reactive.LightweightSubject`1.OnNext(T value)
+   at Avalonia.AvaloniaProperty`1.NotifyChanged(AvaloniaPropertyChangedEventArgs`1 e)
+   at Avalonia.AvaloniaObject.RaisePropertyChanged[T](AvaloniaProperty`1 property, Optional`1 oldValue, BindingValue`1 newValue, BindingPriority priority, Boolean isEffectiveValue)
+   at Avalonia.PropertyStore.EffectiveValue`1.NotifyValueChanged(ValueStore owner, StyledProperty`1 property, T oldValue)
+   at Avalonia.PropertyStore.EffectiveValue`1.SetAndRaiseCore(ValueStore owner, StyledProperty`1 property, T value, BindingPriority priority, Boolean isOverriddenCurrentValue, Boolean isCoercedDefaultValue)
+   at Avalonia.PropertyStore.EffectiveValue`1.SetLocalValueAndRaise(ValueStore owner, StyledProperty`1 property, T value)
+   at Avalonia.PropertyStore.ValueStore.SetLocalValue[T](StyledProperty`1 property, T value)
+   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty`1 property, T value, BindingPriority priority)
+   at Avalonia.AvaloniaObject.SetValue[T](StyledProperty`1 property, T value, BindingPriority priority)
+   at Avalonia.Controls.NativeMenu.SetMenu(AvaloniaObject o, NativeMenu menu)
+   at MainWindow.MacMenus()
+   at MainWindow.Setup()
+   at MainWindow.Open(String j, String r)
+   at MainWindow.Verify(String dir)
+   at Program.<>c__DisplayClass5_0.<<OnFrameworkInitializationCompleted>b__0>d.MoveNext()

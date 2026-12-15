@@ -1,0 +1,81 @@
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.96s
+     Running unittests src/lib.rs (native/target/debug/build/photo_pairs/cabfbee39e50db4b/out/photo_pairs-cabfbee39e50db4b)
+
+running 2 tests
+test paired_and_ambiguous ... ok
+test large_folder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests photo_pairs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `release` profile [optimized] target(s) in 0.35s
+  Determining projects to restore...
+  Restored /Users/runner/work/Framintly/Framintly/src/PhotoSelectCross.csproj (in 5.89 sec).
+  PhotoSelectCross -> /Users/runner/work/Framintly/Framintly/src/bin/Release/net10.0/osx-arm64/Framintly.dll
+  PhotoSelectCross -> /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/Info.plist: OK
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/Framintly: Mach-O 64-bit executable arm64
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib: Mach-O 64-bit dynamically linked shared library arm64
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit dynamically linked shared library x86_64] [arm64:Mach-O 64-bit dynamically linked shared library arm64]
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib (for architecture x86_64):	Mach-O 64-bit dynamically linked shared library x86_64
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib (for architecture arm64):	Mach-O 64-bit dynamically linked shared library arm64
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib: replacing existing signature
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib: replacing existing signature
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib: replacing existing signature
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib: replacing existing signature
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app: replacing existing signature
+--prepared:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib
+--validated:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib
+--prepared:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib
+--validated:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib
+--prepared:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--validated:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--prepared:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib
+--validated:/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app: valid on disk
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/image/Framintly.app: satisfies its Designated Requirement
+hdiutil: verify: checksum of "/Users/runner/work/Framintly/Framintly/dist/osx-arm64/Framintly-0.1.4-arm64.dmg" is VALID
+expected   CRC32 $71CCA0D1
+/dev/disk5          	GUID_partition_scheme          	
+/dev/disk5s1        	Apple_APFS                     	
+/dev/disk6          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk6s1        	41504653-0000-11AA-AA11-0030654	/private/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.Vd1APiBldv/mounted
+PASS Rust same directory
+PASS system language and new folder defaults
+PASS locale zh-CN
+PASS locale zh-Hant
+PASS locale zh-HK
+PASS locale en-US
+PASS locale de-DE
+PASS locale ja-JP
+PASS locale fr-FR
+System.ArgumentException: The menu being updated does not match. (Parameter 'menu')
+   at Avalonia.Native.Interop.Impl.__MicroComIAvnMenuProxy.Update(IAvaloniaNativeFactory factory, NativeMenu menu)
+   at Avalonia.Native.AvaloniaNativeMenuExporter.SetMenu(IAvnWindow avnWindow, NativeMenu menu)
+   at Avalonia.Native.AvaloniaNativeMenuExporter.DoLayoutReset(Boolean forceUpdate)
+   at Avalonia.Native.AvaloniaNativeMenuExporter.SetNativeMenu(NativeMenu menu)
+   at Avalonia.Controls.NativeMenu.<>c.<.cctor>b__35_1(AvaloniaPropertyChangedEventArgs`1 args)
+   at Avalonia.Reactive.AnonymousObserver`1.OnNext(T value)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Reactive.LightweightSubject`1.OnNext(T value)
+   at Avalonia.AvaloniaProperty`1.NotifyChanged(AvaloniaPropertyChangedEventArgs`1 e)
+   at Avalonia.AvaloniaObject.RaisePropertyChanged[T](AvaloniaProperty`1 property, Optional`1 oldValue, BindingValue`1 newValue, BindingPriority priority, Boolean isEffectiveValue)
+   at Avalonia.PropertyStore.EffectiveValue`1.NotifyValueChanged(ValueStore owner, StyledProperty`1 property, T oldValue)
+   at Avalonia.PropertyStore.EffectiveValue`1.SetAndRaiseCore(ValueStore owner, StyledProperty`1 property, T value, BindingPriority priority, Boolean isOverriddenCurrentValue, Boolean isCoercedDefaultValue)
+   at Avalonia.PropertyStore.EffectiveValue`1.SetLocalValueAndRaise(ValueStore owner, StyledProperty`1 property, T value)
+   at Avalonia.PropertyStore.ValueStore.SetLocalValue[T](StyledProperty`1 property, T value)
+   at Avalonia.PropertyStore.ValueStore.SetValue[T](StyledProperty`1 property, T value, BindingPriority priority)
+   at Avalonia.AvaloniaObject.SetValue[T](StyledProperty`1 property, T value, BindingPriority priority)
+   at Avalonia.Controls.NativeMenu.SetMenu(AvaloniaObject o, NativeMenu menu)
+   at MainWindow.MacMenus()
+   at MainWindow.Setup()
+   at MainWindow.Open(String j, String r)
+   at MainWindow.Verify(String dir)
+   at Program.<>c__DisplayClass5_0.<<OnFrameworkInitializationCompleted>b__0>d.MoveNext()
