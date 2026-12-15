@@ -1,0 +1,43 @@
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.55s
+     Running unittests src/lib.rs (native/target/debug/build/photo_pairs/cabfbee39e50db4b/out/photo_pairs-cabfbee39e50db4b)
+
+running 2 tests
+test paired_and_ambiguous ... ok
+test large_folder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests photo_pairs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `release` profile [optimized] target(s) in 0.32s
+  Determining projects to restore...
+  Restored /Users/runner/work/Framintly/Framintly/src/PhotoSelectCross.csproj (in 4.46 sec).
+  PhotoSelectCross -> /Users/runner/work/Framintly/Framintly/src/bin/Release/net10.0/osx-arm64/Framintly.dll
+  PhotoSelectCross -> /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.1MMZEVrHvY/image/Framintly.app/Contents/MacOS/
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.1MMZEVrHvY/image/Framintly.app/Contents/Info.plist: OK
+/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.1MMZEVrHvY/image/Framintly.app/Contents/MacOS/Framintly: Mach-O 64-bit executable arm64
+error: /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo: unknown architecture specification flag: /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.1MMZEVrHvY/image/Framintly.app/Contents/MacOS/Framintly in specifying -verify_arch operation
+/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo: known architecture flags are: any little big ppc64 x86_64 x86_64h arm64 ppc970-64 arm64_32 arm64e ppc i386 m68k hppa sparc m88k i860 veo arm ppc601 ppc603 ppc603e ppc603ev ppc604 ppc604e ppc750 ppc7400 ppc7450 ppc970 i486 i486SX pentium i586 pentpro i686 pentIIm3 pentIIm5 pentium4 m68030 m68040 hppa7100LC veo1 veo2 veo3 veo4 armv4t armv5 xscale armv6 armv6m armv7 armv7f armv7s armv7k armv7m armv7em arm64v8
+usage: lipo <input_file> <command> [<options> ...]
+  command is one of:
+    -archs
+    -create
+    -detailed_info
+    -extract <arch_type> [-extract <arch_type> ...]
+    -extract_family <arch_type> [-extract_family <arch_type> ...]
+    -info
+    -remove <arch_type> [-remove <arch_type> ...]
+    -replace <arch_type> <file_name> [-replace <arch_type> <file_name> ...]
+    -thin <arch_type>
+    -verify_arch <arch_type> ...
+  options are one or more of:
+    -arch <arch_type> <input_file>
+    -hideARM64
+    -output <output_file>
+    -segalign <arch_type> <alignment>
