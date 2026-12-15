@@ -6,16 +6,15 @@ Shared Avalonia 11.3.23 / .NET 10 desktop UI, SkiaSharp, MetadataExtractor and a
 
 Run .\verify.ps1 -Publish from the project folder in PowerShell. It builds the Rust library, publishes a self-contained application and runs a hidden test window against fresh copies in tests. The offline SDK and package cache are in tools. Rust is selected via tools/rust/env.ps1. The test expects the supplied sample directory to contain its original three photo pairs. The sample RAW files contain no sensor data.
 
-## Other hosts (macOS untested)
+## macOS 15+ on Apple Silicon
 
-Use a native .NET 10 SDK and Rust for the host architecture. On an Apple Silicon machine build natively for osx-arm64. On x64 Ubuntu use linux-x64. For manual builds transfer src (excluding bin and obj), assets/icons and native (excluding target), then build in the project root with the host toolchain. Do not transfer the Windows SDK or the Windows target directory.
+Use an ARM64 Mac with Xcode command line tools, Rust and the .NET 10 SDK. Run the following from the repository root.
 
-    cargo test --manifest-path native/Cargo.toml
-    cargo build --release --manifest-path native/Cargo.toml
-    dotnet publish src/PhotoSelectCross.csproj -c Release -r osx-arm64 --self-contained true -o dist/osx-arm64
+    bash macos/build.sh
 
-Substitute linux-x64 for both occurrences of osx-arm64 on Ubuntu x64. This stages binaries only. macOS bundling, signing, notarization, platform input still need platform-specific work.
+The script builds the Rust library and the self-contained app, signs the app locally with an ad hoc identity, creates the DMG in dist/osx-arm64 and runs English and Chinese tests from the mounted image. Swift generates synthetic JPEG and RAW fixtures. The test reports and screenshots are in checks/en-US and checks/zh-CN. Apple notarization and Developer ID signing are outside this development build.
 
+The [Apple Silicon desktop workflow](.github/workflows/mac.yml) runs on pushes to macos/arm64 or by manual dispatch. It uploads the report as a GitHub Actions artifact. Runs on macos/arm64 also push a separate mac-results branch for retrieval over SSH. The workflow includes the DMG only after successful tests.
 
 ## Ubuntu Desktop 24.04 amd64
 
