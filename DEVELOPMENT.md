@@ -25,3 +25,16 @@ Use the software-ubuntu WSL2 instance as framintly. The Linux SDK lives in ~/.do
     bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.4-x86_64.AppImage" en-US
 
 The first verification command tests the installed DEB, so install the latest package before testing it. Both GNOME checks need a running system D-Bus. If it is absent after a fresh WSL start, use the root account in this instance to run mkdir -p /run/dbus and dbus-daemon --system --fork. Test screenshots and reports appear under tests/ubuntu-*. The runtime used for AppImage is pinned by SHA-256 in linux/build.sh.
+
+## Publishing a preview
+
+The [Desktop release workflow](.github/workflows/release.yml) builds the source at a version tag. Before tagging a new version, update the Version element in src/PhotoSelectCross.csproj and the bilingual notes in .github/release-notes.md. Commit those changes to main and push main first.
+
+For an example version of 0.1.5, run these commands at the intended commit.
+
+    git tag -a v0.1.5 -m "Framintly 0.1.5"
+    git push origin refs/tags/v0.1.5
+
+The workflow checks that the commit is on main and that the tag matches the project version. The macOS job generates synthetic test photos. Windows and Ubuntu use those fixtures to test their packages. Only the release job has write access. It uploads the four packages and SHA256SUMS.txt to a draft, downloads them again and verifies their hashes before publishing a pre-release. Use the checksum file from the release for downloads. Local builds may have different hashes.
+
+To build an existing, unpublished tag, run Desktop release manually with the tag name. Do not move published tags. Inspect any existing draft before retrying a failed upload.

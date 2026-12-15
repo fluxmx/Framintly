@@ -6,6 +6,8 @@
 
 **按 X 只会标记删除。** 确认整理后，删除项才会移入各自原目录下的 `dustbin` 文件夹。
 
+[下载 Windows、Ubuntu 和 macOS 版本](https://github.com/fluxmx/Framintly/releases) · [查看 0.1.4 更新说明和校验文件](https://github.com/fluxmx/Framintly/releases/tag/v0.1.4)
+
 ## 启动应用
 
 下表使用构建完成后相对于项目根目录的路径。源码仓库不含安装包、本地工具链和样片。详见[编译与测试说明](DEVELOPMENT.md)。
