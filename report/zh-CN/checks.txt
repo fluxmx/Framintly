@@ -1,0 +1,81 @@
+PASS Rust same directory
+PASS system language and new folder defaults
+PASS locale zh-CN
+PASS locale zh-Hant
+PASS locale zh-HK
+PASS locale en-US
+PASS locale de-DE
+PASS locale ja-JP
+PASS locale fr-FR
+PASS all nine categories above delete
+PASS split pair and orphan
+PASS auto advance and move defaults
+PASS ISO & date
+PASS lens and shutter
+PASS filmstrip
+PASS next & missing lens
+PASS EXIF stable
+PASS previous
+PASS 100 percent zoom
+PASS zoom in
+PASS zoom out
+PASS pan
+PASS compare
+PASS grid capture dates
+PASS category
+PASS undo
+PASS clear
+PASS persist marks
+PASS filter
+PASS custom name wins collision
+PASS upgrade existing settings
+PASS preview folder names Retouch|Client Delivery|Portfolio|Share|Alternates|Category 6|Category 7|Category 8|My Favorites
+PASS live switch
+PASS language persisted
+PASS translate defaults only
+PASS localized JPG and RAW destinations
+PASS localized review
+PASS preserve folders and marks
+PASS preview folder names 精修|客户交付|作品集|分享|备选|分类 6|分类 7|分类 8|My Favorites
+PASS return to system
+PASS custom fields
+PASS persist key bindings
+PASS custom previous key
+PASS collapse controls
+PASS category width
+PASS expanded filenames
+PASS review grouped move
+PASS review copy toggle
+PASS moved pair
+PASS dustbin
+PASS unmarked left alone
+PASS restore
+PASS loose starts unchecked
+PASS orphan
+PASS orphan restore
+PASS copy
+PASS collision skipped
+PASS undo copy
+PASS 28 extensions
+PASS ambiguous
+PASS late collision rollback
+PASS preserve modified copy
+PASS Mac menu
+PASS Command Z
+PASS metadata ends before sidebar 778, 606 / 779, 126
+PASS merge top level only
+PASS merge ambiguous names blocked
+PASS merge recheck
+PASS merge move split pair
+PASS undo merge move
+PASS merge copy no overwrite
+PASS undo merge copy
+PASS skip recursive directory links
+PASS recursive dedup and skip dustbin and destination
+PASS recursive recheck
+PASS recursive flatten
+PASS restore nested paths
+PASS flatten into source root
+PASS recursive conflict
+PASS merge picker requires folders
+TOTAL80
