@@ -27,6 +27,12 @@ These paths are relative to the project folder after building. The source checko
 
 **RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images or sync XMP sidecars.
 
+## Merge folders (0.1.5)
+
+Open **Merge / Undo**, add one or more category folders and choose a destination. Include separate RAW folders if applicable. Preview the files and confirm the move, or clear **Move files** to copy. By default only top-level files are included. Select **Include subfolders** to flatten JPG, JPEG and supported RAW files from all levels. To bring photos back to the top level, choose the same parent folder as source and destination. Recursive scans skip dustbin, linked folders and nested destinations. Other files and empty folders stay in place. A name or pairing conflict blocks the batch. Check matching names across sources before confirming.
+
+Use **Undo last merge** to reverse the merge, or **Undo last batch** for the original organizing operation.
+
 ## Shortcuts
 
 | Action | Keys |

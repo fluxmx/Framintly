@@ -91,9 +91,9 @@ public class Plan {
   return plan;
  }
  public static string Hash(string p){using(var f=File.OpenRead(p))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(f));}
- public void Run(string log,Action<int> report){
-  foreach(var g in Ops.Where(o=>!o.Move).GroupBy(o=>Path.GetPathRoot(o.From))){
-   if(g.Key.Length==3&&new DriveInfo(g.Key).AvailableFreeSpace<g.Sum(o=>new FileInfo(o.From).Length))throw new IOException(L("空间不足 ")+g.Key);
+ public void Run(string log,Action<int> report,bool merge=false){
+  foreach(var g in Ops.Where(o=>!o.Move).GroupBy(o=>Path.GetPathRoot(o.To))){
+   if(g.Key?.Length==3&&new DriveInfo(g.Key).AvailableFreeSpace<g.Sum(o=>new FileInfo(o.From).Length))throw new IOException(L("空间不足 ")+g.Key);
   }
   if(File.Exists(log))throw new IOException(L("操作记录已存在"));
   var journal=new Journal();
@@ -114,15 +114,15 @@ public class Plan {
    }
   }catch{
    journal.Entries=Ops.Take(n).ToList();Store.Save(log,journal);
-   Restore(log);throw;
+   Restore(log,merge);throw;
   }
  }
- public static void Restore(string log){
+ public static void Restore(string log,bool merge=false){
   var j=Store.Read<Journal>(log);
   long count=File.Exists(log+".done")?new FileInfo(log+".done").Length:0;
   foreach(var op in j.Entries.Take((int)Math.Min(count,j.Entries.Count)).Reverse()){
    string src=Path.GetFullPath(op.From),dst=Path.GetFullPath(op.To);
-   if(Path.GetDirectoryName(Path.GetDirectoryName(dst))!=Path.GetDirectoryName(src)||Path.GetFileName(src)!=Path.GetFileName(dst)||(!Album.IsR(src)&&!Album.IsJ(src)))throw new IOException(L("记录目录异常"));
+   if((!merge&&Path.GetDirectoryName(Path.GetDirectoryName(dst))!=Path.GetDirectoryName(src))||src==dst||Path.GetFileName(src)!=Path.GetFileName(dst)||(!Album.IsR(src)&&!Album.IsJ(src)))throw new IOException(L("记录目录异常"));
    if(!File.Exists(op.To)){if(!File.Exists(op.From))throw new IOException(L("文件缺失 ")+op.From);continue;}
    Album.Safe(Path.GetDirectoryName(op.To));Album.Safe(op.To);Album.Safe(Path.GetDirectoryName(op.From));
    if(Hash(op.To)!=op.Hash)throw new IOException(L("目标已变化，停止恢复 ")+op.To);

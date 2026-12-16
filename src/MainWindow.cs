@@ -98,7 +98,7 @@ sealed partial class MainWindow:Window{
   Command(top,"open",L("打开目录"),()=>Folders(),true);
   Command(top,"loose",L("RAW 清理"),()=>{if(!s.Opened)Folders(null,true);else _=Run(Loose);});
   Command(top,"grid",L("网格"),GridMode);Command(top,"compare",L("对比"),Compare);Command(top,"full",L("全屏"),Full);
-  Command(prefs,"restore",L("恢复整理"),Restore);Command(prefs,"settings","",Settings);Command(prefs,"keys",L("键盘与鼠标"),Bindings);
+  Command(prefs,"restore",(English?"Merge / Undo":"合并与恢复"),MergeFolders);Command(prefs,"settings","",Settings);Command(prefs,"keys",L("键盘与鼠标"),Bindings);
   tools=Docked(shell,Box(quick,C("20242B"),10,3),Dock.Top);
   for(int i=0;i<5;i++){int id=i;Flat(quick,"a"+i,labels[i],()=>ActionFor(id));}
   Flat(quick,"pg0",L("上页  PgUp"),()=>Go(-12));Flat(quick,"pg1",L("下页  PgDn"),()=>Go(12));Flat(quick,"esc",L("返回  Esc"),Back);
@@ -184,7 +184,7 @@ sealed partial class MainWindow:Window{
   auto.Content=L("标记后自动下一张");categoryTitle.Text=L("入选分类");
   buttons["open"].Content=L("打开目录");buttons["loose"].Content=L("RAW 清理");
   buttons["settings"].Content=English?"Settings":"设置";
-  buttons["restore"].Content=L("恢复整理");buttons["keys"].Content=L("键盘与鼠标");
+  buttons["restore"].Content=English?"Merge / Undo":"合并与恢复";buttons["keys"].Content=L("键盘与鼠标");
   buttons["pg0"].Content=L("上页  PgUp");buttons["pg1"].Content=L("下页  PgDn");buttons["esc"].Content=L("返回  Esc");
   buttons["apply"].Content=L("核对并整理");
   buttons["side"].Content=side.IsVisible?L("收起分类"):L("展开分类");
@@ -292,7 +292,7 @@ sealed partial class MainWindow:Window{
   buttons["recent"].Content=H(12)+L("   入选到「")+cfg.Groups[s.Recent-1]+(English?"”":"」");
   buttons["recent"].IsEnabled=p!=null;buttons["undo"].IsEnabled=s.Undo.Count>0;
   buttons["clear"].IsEnabled=p!=null&&p.Mark!=0;buttons["apply"].IsEnabled=marked>0;
-  buttons["restore"].IsEnabled=s.Last!=null;buttons["grid"].Content=(grid?L("大图  "):L("网格  "))+H(9);
+  buttons["grid"].Content=(grid?L("大图  "):L("网格  "))+H(9);
   buttons["compare"].Content=(pin==null?L("对比  "):L("结束对比  "))+H(10);
   buttons["zoom"].IsEnabled=scale.IsEnabled=!grid&&p!=null;
   total.Text=(English?$"JPG  {all}     Unmatched RAW  {s.Album.Loose.Count}     Conflicts  {s.Album.Problems}":$"JPG  {all}     未匹配 RAW  {s.Album.Loose.Count}     冲突  {s.Album.Problems}");

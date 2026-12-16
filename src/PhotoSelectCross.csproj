@@ -6,7 +6,7 @@
   <Nullable>disable</Nullable>
   <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   <ApplicationManifest>app.manifest</ApplicationManifest>
-  <Version>0.1.4</Version><AssemblyName>Framintly</AssemblyName><Product>帧萃 · Framintly</Product><AssemblyTitle>帧萃 · Framintly</AssemblyTitle><Description>帧萃 · Framintly</Description><ApplicationIcon>../assets/icons/PhotoSelect.ico</ApplicationIcon>
+  <Version>0.1.5</Version><AssemblyName>Framintly</AssemblyName><Product>帧萃 · Framintly</Product><AssemblyTitle>帧萃 · Framintly</AssemblyTitle><Description>帧萃 · Framintly</Description><ApplicationIcon>../assets/icons/PhotoSelect.ico</ApplicationIcon>
  </PropertyGroup>
  <ItemGroup><EmbeddedResource Include="../assets/icons/png/PhotoSelect-256.png" LogicalName="PhotoSelectIcon"/>
   <PackageReference Include="Avalonia.Desktop" Version="11.3.23"/>

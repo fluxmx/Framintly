@@ -135,7 +135,7 @@ internal static class Language {
   "确认执行"=>"Apply changes",
   "正在校验源文件…"=>"Checking source files…",
   "已整理 "=>"Files organized  ",
-  " 个文件。可通过「恢复整理」撤销。"=>". Use Undo batch to reverse these changes.",
+  " 个文件。可通过「合并与恢复」撤销。"=>". Use Merge / Undo to reverse these changes.",
   "未匹配 RAW"=>"Unmatched RAW",
   "移动"=>"Move",
   "复制"=>"Copy",

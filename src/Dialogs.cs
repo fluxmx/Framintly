@@ -176,7 +176,7 @@ sealed partial class MainWindow {
     Lock(L("正在校验源文件…"));
     try{
      await s.Execute(plan,chosen,loose,n=>{if(n%10==1)Dispatcher.UIThread.Post(()=>Say((English?$"Organizing   {n} / {plan.Ops.Count}":$"正在整理   {n} / {plan.Ops.Count}")));});
-     pin=null;grid=false;Setup();Render();Say(L("已整理 ")+plan.Ops.Count+L(" 个文件。可通过「恢复整理」撤销。"));
+     pin=null;grid=false;Setup();Render();Say(L("已整理 ")+plan.Ops.Count+L(" 个文件。可通过「合并与恢复」撤销。"));
     }finally{Unlock();}
    });
   });

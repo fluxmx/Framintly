@@ -19,6 +19,6 @@ kill "$wm"
 wait "$wm" || true
 ' desktop "$target" "$1" "$2" >"$target/session.log" 2>&1 || { tail -6 "$target/gnome.log"; tail -6 "$target/session.log"; tail -10 "$target"/run-*/checks.txt; exit 1; }
 tail -6 "$target"/run-*/checks.txt
-grep -q '^TOTAL66' "$target"/run-*/checks.txt
+grep -q '^TOTAL81' "$target"/run-*/checks.txt
 mkdir -p "tests/ubuntu-$2"
 cp "$target"/run-*/*.png "$target"/run-*/checks.txt "$target/gnome.log" "tests/ubuntu-$2/"

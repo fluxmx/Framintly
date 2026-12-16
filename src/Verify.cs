@@ -162,6 +162,57 @@ sealed partial class MainWindow{
    Width=1000;Height=680;await Capture("compact");
    Test(buttons["apply"].Bounds.Height>0&&buttons["apply"].TranslatePoint(default,this)?.Y<Bounds.Height,"small desktop controls");
   }
+  var one=Directory.CreateDirectory(Path.Combine(dir,"mergeA")).FullName;
+  var two=Directory.CreateDirectory(Path.Combine(dir,"mergeB")).FullName;
+  var output=Directory.CreateDirectory(Path.Combine(dir,"merged")).FullName;
+  var jpgPath=Path.Combine(one,"IMG.JPG");var rawPath=Path.Combine(two,"IMG.nef");
+  File.WriteAllText(jpgPath,"jpeg");File.WriteAllText(rawPath,"raw");
+  File.WriteAllText(Path.Combine(two,"notes.txt"),"keep");
+  File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(one,"nested")).FullName,"child.jpg"),"keep");
+  string[] sources={one,two};
+  string mergeLog=Path.Combine(dir,"merge.xml");
+  var batch=FolderMerge.Scan(sources,output,true);
+  Test(batch.Plan.Ops.Count==2&&batch.Plan.Errors.Count==0,"merge top level only");
+  File.WriteAllText(Path.Combine(two,"img.jpeg"),"duplicate");
+  Test(FolderMerge.Scan(sources,output,true).Plan.Errors.Count>0,"merge ambiguous names blocked");
+  failed=false;try{batch.Execute(mergeLog,_=>{});}catch(IOException){failed=true;}
+  Test(failed&&File.Exists(jpgPath),"merge recheck");
+  File.Delete(Path.Combine(two,"img.jpeg"));
+  batch.Execute(mergeLog,_=>{});
+  Test(!File.Exists(jpgPath)&&!File.Exists(rawPath)&&Directory.GetFiles(output).Length==2,"merge move split pair");
+  Plan.Restore(mergeLog,true);
+  Test(File.Exists(jpgPath)&&File.Exists(rawPath)&&Directory.GetFiles(output).Length==0,"undo merge move");
+  FolderMerge.Scan(sources,output,false).Execute(mergeLog+"2",_=>{});
+  Test(File.Exists(rawPath)&&FolderMerge.Scan(sources,output,true).Plan.Errors.Count>0,"merge copy no overwrite");
+  Plan.Restore(mergeLog+"2",true);
+  Test(File.Exists(jpgPath)&&Directory.GetFiles(output).Length==0,"undo merge copy");
+  var nested=Path.Combine(one,"nested");
+  var deep=Directory.CreateDirectory(Path.Combine(nested,"deeper")).FullName;
+  var deepRaw=Path.Combine(deep,"child.ARW");File.WriteAllText(deepRaw,"raw");
+  var trash=Directory.CreateDirectory(Path.Combine(one,"DustBin")).FullName;
+  File.WriteAllText(Path.Combine(trash,"trash.jpg"),"keep");
+  var subTarget=Directory.CreateDirectory(Path.Combine(one,"out")).FullName;
+  File.WriteAllText(Path.Combine(subTarget,"stay.jpg"),"keep");
+  if(OperatingSystem.IsLinux()||OperatingSystem.IsMacOS()){
+   Directory.CreateSymbolicLink(Path.Combine(nested,"cycle"),one);
+   Directory.CreateSymbolicLink(Path.Combine(one,"linked"),two);
+   Test(FolderMerge.Scan(new[]{one},subTarget,true,true).Plan.Ops.Count==3,"skip recursive directory links");
+  }
+  var tree=FolderMerge.Scan(new[]{one,nested},subTarget,true,true);
+  Test(tree.Plan.Ops.Count==3&&tree.Plan.Errors.Count==0,"recursive dedup and skip dustbin and destination");
+  var late=Path.Combine(deep,"new.jpg");File.WriteAllText(late,"late");
+  failed=false;try{tree.Execute(mergeLog+"3",_=>{});}catch(IOException){failed=true;}
+  Test(failed&&File.Exists(deepRaw),"recursive recheck");
+  File.Delete(late);
+  tree.Execute(mergeLog+"3",_=>{});
+  Test(File.Exists(Path.Combine(subTarget,"child.ARW"))&&!File.Exists(deepRaw),"recursive flatten");
+  Plan.Restore(mergeLog+"3",true);
+  Test(File.Exists(deepRaw)&&File.Exists(Path.Combine(nested,"child.jpg")),"restore nested paths");
+  var parentBatch=FolderMerge.Scan(new[]{one},one,false,true);
+  Test(parentBatch.Plan.Ops.Count==3&&parentBatch.Plan.Ops.All(o=>o.From!=jpgPath),"flatten into source root");
+  File.WriteAllText(Path.Combine(deep,"CHILD.jpeg"),"duplicate");
+  Test(FolderMerge.Scan(new[]{one},output,true,true).Plan.Errors.Count>0,"recursive conflict");
+  Click(buttons["restore"]);Test(overlay!=null&&!actions.Children.Last().IsEnabled,"merge picker requires folders");await Capture("merge");Dismiss();
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }
 }
