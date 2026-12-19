@@ -50,6 +50,7 @@ sealed partial class MainWindow {
    }
   }catch(Exception e)when(e is OperationCanceledException or IOException or InvalidDataException or UnauthorizedAccessException){}
  }
+ static string SelectionHint(string text)=>OperatingSystem.IsMacOS()?text.Replace("Ctrl","⌘"):text;
  void Skip(){
   for(int k=1;k<s.Visible.Count;k++){
    int i=(s.Position+k)%s.Visible.Count;
@@ -90,7 +91,7 @@ sealed partial class MainWindow {
   buttons["batch"].Background=selected.Count>0||batchMode?C("72542D"):ControlBg;
   if(selected.Count>0){
    file.Text=English?$"{selected.Count} selected    ·    1–9 / X":$"已选择 {selected.Count} 张    ·    1–9 分类 / X 删除";
-   Say(English?"Shift range   ·   Ctrl toggle   ·   Esc clear":"Shift 连选    Ctrl 加选    Esc 取消选择");
+   Say(SelectionHint(English?"Shift range   ·   Ctrl toggle   ·   Esc clear":"Shift 连选    Ctrl 加选    Esc 取消选择"));
   }else if(anchor!=null){ClearSelection();Render();}
  }
  void MarkSelection(int mark){
@@ -160,7 +161,7 @@ sealed partial class MainWindow {
   });
   gallery.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;gallery.Content=list;
   Dispatcher.UIThread.Post(()=>{if(epoch==v)list.ScrollIntoView(focus);},DispatcherPriority.Loaded);
-  Say(English?"Drag shots to a category   ·   Ctrl / Shift to select":"拖到右侧分类调整标记    ·    Ctrl 多选    Shift 连选");
+  Say(SelectionHint(English?"Drag shots to a category   ·   Ctrl / Shift to select":"拖到右侧分类调整标记    ·    Ctrl 多选    Shift 连选"));
  }
  void ToggleLens(){
   if(pin==null)return;
@@ -238,7 +239,6 @@ sealed partial class MainWindow {
    if(y<=8){chrome.IsVisible=true;bar.IsVisible=tools.IsVisible=true;}
    if(y>144){chrome.IsVisible=false;bar.IsVisible=tools.IsVisible=false;}
   },RoutingStrategies.Tunnel);
-  if(!OperatingSystem.IsWindows())return;
   hiddenRail=cfg.RailHidden;bar.IsVisible=!cfg.ToolbarHidden;
   if(cfg.WasMaximized)WindowState=WindowState.Maximized;
   if(cfg.WindowWidth>=960&&cfg.WindowHeight>=590&&Screens.ScreenFromPoint(new PixelPoint(cfg.WindowX+90,cfg.WindowY+20)) is {} screen){
@@ -261,8 +261,8 @@ sealed partial class MainWindow {
  void WorkspaceState(){
   workspace.IsVisible=s.Opened;
   foreach(var key in new[]{"batch","skip","export"})buttons[key].IsVisible=s.Opened;
-  buttons["selectAll"].IsVisible=grid;buttons["selectAll"].Content=English?"All  Ctrl+A":"全选  Ctrl+A";
-  buttons["skip"].Content=English?"Skip":"跳到未标记";Tip(buttons["skip"],(English?"Next unmarked":"下一张未标记照片")+"   Ctrl + ↓");
+  buttons["selectAll"].IsVisible=grid;buttons["selectAll"].Content=SelectionHint(English?"All  Ctrl+A":"全选  Ctrl+A");
+  buttons["skip"].Content=English?"Skip":"跳到未标记";Tip(buttons["skip"],(English?"Next unmarked":"下一张未标记照片")+SelectionHint("   Ctrl + ↓"));
   buttons["export"].Content=English?"Export":"导出";
   buttons["full"].Content=fullscreen?(English?"Exit":"退出沉浸"):(English?"Focus":"沉浸选片");
   buttons["full"].Background=fullscreen?C("28443F"):Brushes.Transparent;

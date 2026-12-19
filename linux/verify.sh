@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+base=$PWD
+if [[ -d tests/merge-fixtures/Samples ]]; then cd tests/merge-fixtures; fi
 export XDG_RUNTIME_DIR=$(mktemp -d)
 export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=ubuntu:GNOME GNOME_SHELL_SESSION_MODE=ubuntu LIBGL_ALWAYS_SOFTWARE=1
 unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
@@ -19,6 +21,7 @@ kill "$wm"
 wait "$wm" || true
 ' desktop "$target" "$1" "$2" >"$target/session.log" 2>&1 || { tail -6 "$target/gnome.log"; tail -6 "$target/session.log"; tail -10 "$target"/run-*/checks.txt; exit 1; }
 tail -6 "$target"/run-*/checks.txt
-grep -q '^TOTAL85' "$target"/run-*/checks.txt
+grep -q '^TOTAL120$' "$target"/run-*/checks.txt
+cd "$base"
 mkdir -p "tests/ubuntu-$2"
 cp "$target"/run-*/*.png "$target"/run-*/checks.txt "$target/gnome.log" "tests/ubuntu-$2/"

@@ -46,7 +46,12 @@ sealed partial class MainWindow{
   Test(zoom==1&&Math.Abs(picture.Width*RenderScaling-1912)<1,"100 percent zoom");
   KeyPress(Key.Right);Test(zoom>1,"zoom in");KeyPress(Key.Left);Test(Math.Abs(zoom-1)<.001,"zoom out");
   var x=Canvas.GetLeft(picture);Pan(right,picture,35,10);Test(Math.Abs(Canvas.GetLeft(picture)-x-35)<1,"pan");
-  KeyPress(Key.Q);KeyPress(Key.C);await Wait(()=>reference.Source!=null);Test(pin!=null&&s.Position==1,"compare");if(OperatingSystem.IsMacOS())await Capture("compare");KeyPress(Key.C);
+  KeyPress(Key.Q);KeyPress(Key.C);await Wait(()=>reference.Source!=null);Test(pin!=null&&s.Position==1,"compare");if(!OperatingSystem.IsWindows()){
+   await Wait(()=>picture.Source!=null);await Capture("compare");
+   ToggleLens();PointLens(picture,new Point(picture.Width*.46,picture.Height*.58));await Wait(()=>originals.Count==2);
+   await Capture("loupe");ToggleLens();
+  }
+  KeyPress(Key.C);
   KeyPress(Key.G);await Wait(()=>gallery.Content!=null);await Capture("grid");
   Test(gallery.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("2023-09-17")==true),"grid capture dates");
   KeyPress(Key.G);KeyPress(Key.Up);KeyPress(Key.D3);Test(s.Position==1&&s.Album.Pics[0].Mark==3,"category");
@@ -54,6 +59,7 @@ sealed partial class MainWindow{
   KeyPress(Key.D2);KeyPress(Key.Up);KeyPress(Key.Oem3);Test(s.Album.Pics[0].Mark==0,"clear");
   KeyPress(Key.Up);KeyPress(Key.D2);KeyPress(Key.X);await Open(j,r);
   Test(s.Position==2&&s.Album.Pics[1].Mark==-1&&s.Album.Pics[0].Mark==2,"persist marks");
+  if(!OperatingSystem.IsWindows()){Overview();await Capture("overview");Overview();}
   filter.SelectedIndex=12;Test(s.Visible.Count==1,"filter");filter.SelectedIndex=0;
   cfg.Groups[8]="My Favorites";
   var names=cfg.Groups.ToArray();var position=s.Position;
@@ -230,7 +236,7 @@ sealed partial class MainWindow{
   Test(panel==pickerPanel&&panel.GetVisualDescendants().OfType<CheckBox>().First().IsChecked==true&&actions.Children.Last().IsEnabled&&File.Exists(deepRaw),"source root shortcut waits for preview");
   Dismiss();
   Click(buttons["restore"]);Test(overlay!=null&&!actions.Children.Last().IsEnabled,"merge picker requires folders");await Capture("merge");Dismiss();
-  if(OperatingSystem.IsWindows()){
+  {
    // The generated JPEG has no EXIF preview. Cover both fallback decoding and the filename gate.
    var burst=Directory.CreateDirectory(Path.Combine(dir,"sequence")).FullName;
    void SeedImage(string name,SkiaSharp.SKColor color){
@@ -254,7 +260,7 @@ sealed partial class MainWindow{
    Test(stopped,"cancel similarity");
    await Open(burst,burst);await Similar();
    Test(grid&&InSeries&&s.Visible.Count==2&&s.Album.Pics.All(p=>p.Mark==0),"sets are non-destructive");
-   await Task.Delay(200);
+   await Capture("bursts");
    var compareButton=gallery.GetVisualDescendants().OfType<Button>().First(b=>b.Content as string==(English?"Compare":"对比"));
    Click(compareButton);await Wait(()=>picture.Source!=null&&reference.Source!=null);
    Test(pin.Name=="CAM_009.jpg"&&s.Current.Name=="CAM_011.jpg","compare set directly");
@@ -266,13 +272,14 @@ sealed partial class MainWindow{
    var edge=catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this);
    Test(edge?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all nine categories at minimum height");
    Overview();await Wait(()=>gallery.Content!=null);
-   Selection(0,KeyModifiers.Control);Selection(2,KeyModifiers.Shift);
+   var multi=OperatingSystem.IsMacOS()?KeyModifiers.Meta:KeyModifiers.Control;
+   Selection(0,multi);Selection(2,KeyModifiers.Shift);
    Test(selected.Count==3&&overview,"range select in overview");
    Mark(1);Test(s.Visible.Take(3).All(p=>p.Mark==1)&&s.Undo.Count==1&&selected.Count==0,"batch mark is one undo");
    Test(progress.Text.Contains("3 / 6")&&progress.Text.Contains("50%")&&meter.Value==50,"progress counts only");
-   s.Position=0;Skip();Test(s.Position==3,"skip marked photos");
+   s.Position=0;HandleKey(this,new KeyEventArgs{Key=Key.Down,KeyModifiers=multi,RoutedEvent=KeyDownEvent});Test(s.Position==3,"skip marked photos");
    Undo();Test(s.Visible.All(p=>p.Mark==0),"undo entire batch");
-   HandleKey(this,new KeyEventArgs{Key=Key.A,KeyModifiers=KeyModifiers.Control,RoutedEvent=KeyDownEvent});
+   HandleKey(this,new KeyEventArgs{Key=Key.A,KeyModifiers=multi,RoutedEvent=KeyDownEvent});
    Test(selected.Count==6,"select all in view");
    Back();Test(selected.Count==0&&overview,"escape clears selection first");
    Overview();GridMode();Selection(0,KeyModifiers.Control);filter.SelectedIndex=10;

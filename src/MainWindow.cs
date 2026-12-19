@@ -326,7 +326,7 @@ sealed partial class MainWindow:Window{
    else if(capture!=null){capture(k);e.Handled=true;}
    return;
   }
-  if(e.KeyModifiers==KeyModifiers.Control&&k==Key.Down){Skip();e.Handled=true;return;}
+  if((e.KeyModifiers==KeyModifiers.Control||OperatingSystem.IsMacOS()&&e.KeyModifiers==KeyModifiers.Meta)&&k==Key.Down){Skip();e.Handled=true;return;}
   if(grid&&k==Key.A&&e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta){selected.UnionWith(s.Visible);UpdateSelection();e.Handled=true;return;}
   if(k==Key.Z&&(e.KeyModifiers.HasFlag(KeyModifiers.Control)||e.KeyModifiers.HasFlag(KeyModifiers.Meta))){Undo();e.Handled=true;return;}
   if(InSeries&&e.KeyModifiers==KeyModifiers.Shift&&k is Key.Up or Key.Down){SeriesStep(k==Key.Up?-1:1);e.Handled=true;return;}
