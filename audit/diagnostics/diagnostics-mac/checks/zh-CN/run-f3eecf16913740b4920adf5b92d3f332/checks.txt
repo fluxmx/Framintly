@@ -1,0 +1,162 @@
+PASS Rust same directory
+PASS system language and new folder defaults
+PASS locale zh-CN
+PASS locale zh-Hant
+PASS locale zh-HK
+PASS locale en-US
+PASS locale de-DE
+PASS locale ja-JP
+PASS locale fr-FR
+PASS all ten categories above delete
+PASS long shared directory shown in full and wrapped
+PASS both full directory paths visible before reopening
+PASS split pair and orphan
+PASS auto advance and move defaults
+PASS ISO & date
+PASS rapid backtrack reuses the bound preview without a blank frame
+PASS refresh keeps the same image
+PASS lens and shutter
+PASS filmstrip
+PASS unmarked album exits without prompt
+PASS ten shortcuts and reject default
+PASS old reject key is inactive
+PASS top and keypad zero select category ten
+PASS tenth destination includes paired RAW
+PASS persist tenth category
+PASS eye opens marked group
+PASS return restores unmodified position
+PASS window close intercepted after picks
+PASS repeat close keeps one confirmation
+PASS cancel closing leaves files and selection alone
+PASS clear still counts as editing
+PASS next & missing lens
+PASS EXIF stable
+PASS previous
+PASS 100 percent zoom
+PASS zoom to fit does not blank the photo
+PASS second zoom reuses the same full-resolution bitmap immediately
+PASS zoom in
+PASS zoom out
+PASS pan
+PASS compare
+PASS grid capture dates
+PASS category
+PASS undo
+PASS clear
+PASS persist marks
+PASS review rejects without marking
+PASS filter
+PASS custom name wins collision
+PASS upgrade existing settings
+PASS legacy keys and colors upgraded
+PASS legacy name and shortcut conflicts handled
+PASS preview folder names Retouch|Client Delivery|Portfolio|Share|Alternates|Category 6|Category 7|Category 8|My Favorites|Category 10
+PASS live switch
+PASS language persisted
+PASS translate defaults only
+PASS localized JPG and RAW destinations
+PASS localized review
+PASS preserve folders and marks
+PASS preview folder names 精修|客户交付|作品集|分享|备选|分类 6|分类 7|分类 8|My Favorites|分类 10
+PASS return to system
+PASS embedded license matches interface language
+PASS offline third-party notices
+PASS custom fields
+PASS persist key bindings
+PASS custom previous key
+PASS collapse controls
+PASS category width
+PASS expanded filenames
+PASS review grouped move
+PASS review copy toggle
+PASS moved pair
+PASS dustbin
+PASS unmarked left alone
+PASS restore
+PASS loose starts unchecked
+PASS orphan
+PASS orphan restore
+PASS copy
+PASS collision skipped
+PASS undo copy
+PASS 28 extensions
+PASS ambiguous
+PASS late collision rollback
+PASS preserve modified copy
+PASS Mac menu
+PASS Command Z
+PASS metadata ends before sidebar 773, 606 / 774, 122
+PASS merge top level only
+PASS merge ambiguous names blocked
+PASS merge recheck
+PASS merge move split pair
+PASS undo merge move
+PASS merge copy no overwrite
+PASS undo merge copy
+PASS skip recursive directory links
+PASS recursive dedup and skip dustbin and destination
+PASS recursive recheck
+PASS recursive flatten
+PASS restore nested paths
+PASS flatten into source root
+PASS recursive conflict
+PASS folder summary
+PASS folder details
+PASS merge conflict list
+PASS source root shortcut waits for preview
+PASS merge picker requires folders
+PASS promote a prefetch without restarting it
+PASS large view gets native detail on first paint
+PASS smaller view reuses the sharper cached frame
+PASS native preview doubles as the original
+PASS obsolete prefetch cancelled or completed before navigation
+PASS cancelled frame can be requested again
+PASS changed photo identity cannot reuse the old preview
+PASS dHash and color reject unrelated adjacent image
+PASS corrupt image skipped and different prefix excluded
+PASS filename bounds
+PASS truncated EXIF handled
+PASS cancel similarity
+PASS sets are non-destructive
+PASS compare set directly
+PASS swap active photo
+PASS mark only active side
+PASS undo keeps group
+PASS leave similar sets
+PASS all ten categories at minimum height
+PASS range select in overview
+PASS batch mark is one undo
+PASS progress counts only
+PASS skip marked photos
+PASS undo entire batch
+PASS select all in view
+PASS escape clears selection first
+PASS filter clears selection
+PASS loupe uses both originals
+PASS escape closes loupe
+PASS focus hides controls
+PASS focus exit restores layout
+PASS automatic performance budgets
+PASS CSV row count and formula escaping
+PASS companions off by default
+PASS matching XMP and video
+PASS pause holds work
+PASS cancel after first move reverses batch
+PASS edited companion stops entire group
+PASS interrupted batch appears in history
+PASS recover rename before commit record
+PASS whole restore preflight before any changes
+PASS retry after conflict
+PASS scroll thumbnails without changing main image
+PASS select after scrolling
+Strip height 365 -> 431, slots 4 -> 5
+PASS resize adds previews and keeps current
+PASS hiding tools expands the strip
+PASS close prompts for pending work
+PASS confirm saves marks without moving files
+PASS saved directory shown in full after restart
+PASS saved mark recovered on restart
+PASS discard closes and retains last folders
+PASS discard clears saved picks, rejects and last position
+PASS discard leaves originals, journals and other albums intact
+TOTAL160
