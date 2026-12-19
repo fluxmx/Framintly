@@ -31,7 +31,12 @@ sealed partial class MainWindow{
   await Capture("start");if(OperatingSystem.IsMacOS()){
    Test(catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this)?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all ten categories above delete");
    Width=1220;Height=810;
-  }await Open(j,r);await Wait(()=>picture.Source!=null);
+  }
+  cfg.J=cfg.R=Path.Combine(j,new string('A',135));Render();await Capture("resume-long");
+  Test(recentFolders.IsVisible&&resumeJpegPath.Text==cfg.J&&!resumeRawPath.IsVisible&&resumeJpegPath.Bounds.Height>20&&resumeJpegPath.TextTrimming==TextTrimming.None,"long shared directory shown in full and wrapped");
+  cfg.J=j;cfg.R=r;Render();await Capture("resume");
+  Test(resumeJpegPath.Text==j&&resumeRawPath.IsVisible&&resumeRawPath.Text==r&&resumeJpegPath.Bounds.X==resumeRawPath.Bounds.X,"both full directory paths visible before reopening");
+  Click(resume);await Wait(()=>!busy&&picture.Source!=null);
   Test(s.Album.Loose.Count==1&&s.Album.Pics.All(p=>p.R!=null),"split pair and orphan");
   Test(cfg.Auto&&cfg.Move,"auto advance and move defaults");
   await Capture("window");Test(values[5].Text=="ISO 200"&&values[7].Text.StartsWith("2023-09-17"),"ISO & date");
@@ -389,8 +394,26 @@ sealed partial class MainWindow{
   }
   var lastShot=s.Current;KeyPress(Key.D0);
   Close();Test(exitLayer!=null,"close prompts for pending work");
-  Click(exitLayer.GetVisualDescendants().OfType<Button>().Last());
+  Click(exitLayer.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="SaveAndExit"));
   Test(approvedExit&&!IsVisible&&File.Exists(lastShot.J)&&Store.Read<ProgressData>(Path.Combine(s.Folder,"progress.xml")).Picks.Any(x=>x.Key==lastShot.Key&&x.Mark==10),"confirm saves marks without moving files");
+  var journalPath=Path.Combine(s.Folder,"batch-keep.xml");
+  Store.Save(journalPath,new Journal());
+  var protectedFiles=Directory.EnumerateFiles(dir,"progress.xml",SearchOption.AllDirectories)
+   .Where(f=>Path.GetDirectoryName(f)!=s.Folder).Append(journalPath).Append(lastShot.J).ToDictionary(f=>f,f=>Plan.Hash(f));
+  var reopened=new MainWindow(new Session(dir)){ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,Position=new PixelPoint(-4800,0)};
+  reopened.Show();await Task.Delay(160);
+  Test(reopened.resumeJpegPath.Text==s.Config.J&&!reopened.resumeRawPath.IsVisible,"saved directory shown in full after restart");
+  Click(reopened.resume);await Wait(()=>reopened.s.Opened&&!reopened.busy&&reopened.picture.Source!=null);
+  Test(reopened.s.Album.Pics.Single(x=>x.Mark==10).Key==lastShot.Key,"saved mark recovered on restart");
+  reopened.s.Position=reopened.s.Album.Pics.FindLastIndex(x=>x.Mark==0);reopened.Mark(-1);
+  reopened.Close();await Task.Delay(180);
+  var discard=reopened.exitLayer.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="DiscardAndExit");
+  Click(discard);
+  var after=new Session(dir);
+  Test(reopened.approvedExit&&!reopened.IsVisible&&after.Config.J==s.Config.J&&after.Config.R==s.Config.R,"discard closes and retains last folders");
+  await after.Load(after.Config.J,after.Config.R);
+  Test(after.Album.Pics.Count==32&&after.Album.Pics.All(p=>p.Mark==0)&&after.Position==0,"discard clears saved picks, rejects and last position");
+  Test(protectedFiles.Count>2&&protectedFiles.All(kv=>File.Exists(kv.Key)&&Plan.Hash(kv.Key)==kv.Value),"discard leaves originals, journals and other albums intact");
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }
 }

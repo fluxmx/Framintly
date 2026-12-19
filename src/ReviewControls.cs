@@ -164,20 +164,24 @@ sealed partial class MainWindow {
   held.Clear();filter.IsDropDownOpen=scale.IsDropDownOpen=false;
   shell.IsEnabled=false;if(overlay!=null)overlay.IsEnabled=false;
   var card=Stack(14);
-  Add(card,Txt(English?"Save marks and exit?":"保存选片进度并退出？",18)).FontWeight=FontWeight.SemiBold;
+  Add(card,Txt(English?"Finish reviewing?":"退出选片？",18)).FontWeight=FontWeight.SemiBold;
   int picks=s.Album.Pics.Count(p=>p.Mark>0),rejects=s.Album.Pics.Count(p=>p.Mark<0);
   Add(card,Txt(English?$"Current album     {picks} picked     {rejects} rejected":$"当前相册    入选 {picks} 张    标记删除 {rejects} 张",14,Mint));
-  var info=Add(card,Txt(English?"Your marks will be available when you reopen the folder. Exiting leaves files in place.":"下次打开同一目录可继续选片。退出只保存进度，不会移动或删除文件。",13,Dim));
+  var info=Add(card,Txt(English?"Save to resume later. Discard clears all marks and the last viewed position for this album, including earlier sessions. Neither option changes your photos.":"保存后可继续选片。放弃会清空当前相册的全部标记和浏览位置，包括之前保存的进度。两种退出方式都不会改动照片。",13,Dim));
   info.TextWrapping=TextWrapping.Wrap;info.TextTrimming=TextTrimming.None;
-  var actionsRow=Add(card,Row(8));actionsRow.HorizontalAlignment=HorizontalAlignment.Right;
-  Add(actionsRow,Btn(English?"Keep reviewing":"继续选片",CancelExit,true));
-  if(picks+rejects>0&&overlay==null)Add(actionsRow,Btn(L("核对并整理"),()=>{CancelExit();_=Run(()=>Review(false));}));
-  Add(actionsRow,Btn(English?"Save and exit":"保存并退出",()=>{
-   try{SaveBeforeExit();}
+  void Finish(bool discard){
+   try{SaveBeforeExit(discard);}
    catch(Exception e){info.Text=e.Message;info.Foreground=Tone(-1);return;}
    approvedExit=true;CancelExit();Close();
-  }));
-  var sheet=Box(card,Surface,24,22,12);sheet.Width=510;
+  }
+  var footer=Add(card,new DockPanel{Margin=new Thickness(0,6,0,0)});
+  var abandon=Docked(footer,Btn(English?"Discard and exit":"放弃选片并退出",()=>Finish(true)),Dock.Left);
+  abandon.Name="DiscardAndExit";abandon.Foreground=Tone(-1);abandon.Background=C("322329");
+  var actionsRow=Add(footer,Row(8));actionsRow.HorizontalAlignment=HorizontalAlignment.Right;
+  Add(actionsRow,Btn(English?"Keep reviewing":"继续选片",CancelExit));
+  if(picks+rejects>0&&overlay==null)Add(actionsRow,Btn(L("核对并整理"),()=>{CancelExit();_=Run(()=>Review(false));}));
+  Add(actionsRow,Btn(English?"Save and exit":"保存并退出",()=>Finish(false),true)).Name="SaveAndExit";
+  var sheet=Box(card,Surface,24,22,12);sheet.Width=English?680:560;
   sheet.HorizontalAlignment=HorizontalAlignment.Center;sheet.VerticalAlignment=VerticalAlignment.Center;
   exitLayer=Add(root,Box(sheet,new SolidColorBrush(Color.Parse("#BF070A0D"))));
   Focus();return false;

@@ -23,6 +23,10 @@ sealed class Session {
   var state=new ProgressData{Current=Current?.Key,Picks=Album.Pics.Where(p=>p.Mark!=0).Select(p=>new Pick{Key=p.Key,Mark=p.Mark}).ToList()};
   Store.Save(Path.Combine(Folder,"progress.xml"),state);
  }
+ public void DiscardProgress(){
+  // Every mark is auto-saved. Replace just this album's snapshot, leaving journals intact.
+  if(Opened)Store.Save(Path.Combine(Folder,"progress.xml"),new ProgressData());
+ }
  public async Task Load(string j,string r){
   j=Path.TrimEndingDirectorySeparator(Path.GetFullPath(j));r=Path.TrimEndingDirectorySeparator(Path.GetFullPath(r));Save();
   string id=j+"|"+r;

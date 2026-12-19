@@ -251,13 +251,13 @@ sealed partial class MainWindow {
    WindowStartupLocation=WindowStartupLocation.Manual;
   }
  }
- void SaveBeforeExit(){
-   s.Save();
+ void SaveBeforeExit(bool discard=false){
    if(WindowState==WindowState.Normal){
     cfg.WindowX=Position.X;cfg.WindowY=Position.Y;cfg.WindowWidth=Bounds.Width;cfg.WindowHeight=Bounds.Height;
    }
    cfg.WasMaximized=(fullscreen?previous:WindowState)==WindowState.Maximized;
    cfg.ToolbarHidden=!(fullscreen?oldBar:bar.IsVisible);cfg.RailHidden=hiddenRail;s.WriteSettings();
+   if(discard)s.DiscardProgress();else s.Save();
  }
  DockPanel chrome;
  void WorkspaceState(){

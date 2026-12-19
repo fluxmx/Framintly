@@ -3,7 +3,13 @@ using Avalonia.Controls.Shapes;
 sealed partial class MainWindow {
  readonly TextBlock[] numbers=new TextBlock[Prefs.GroupCount],names=new TextBlock[Prefs.GroupCount];
  readonly TextBlock anchorText=Txt("",12),activeText=Txt("",12,Mint);
- readonly Border hero=new(){HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,188)};
+ readonly StackPanel welcome=Stack(14);
+ readonly Border hero=new(){HorizontalAlignment=HorizontalAlignment.Center};
+ readonly TextBlock welcomeTitle=Txt("",25),welcomeHint=Txt("",13,Dim);
+ readonly TextBlock resumeTitle=Txt("",14,Mint),resumeJpegPath=Txt("",13,Ink),resumeRawPath=Txt("",13,Ink);
+ readonly TextBlock jpegTag=Txt("JPG",12,Dim),rawTag=Txt("RAW",12,Dim);
+ readonly ScrollViewer recentFolders=new(){MaxHeight=154,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+ Button chooseFolder,resume;
  readonly Grid editBar=new(){ColumnDefinitions=new ColumnDefinitions("*,*"),ColumnSpacing=5};
  bool hiddenRail;
  void BuildRail(){
@@ -38,7 +44,7 @@ sealed partial class MainWindow {
 
   using var logo=typeof(MainWindow).Assembly.GetManifestResourceStream("PhotoSelectIcon");
   hero.Child=new Image{Source=new Bitmap(logo),Width=78,Height=78};
-  Add(stage,hero);
+  hero.IsHitTestVisible=false;
   Grid.SetColumn(activeText,1);
   foreach(var label in new[]{anchorText,activeText}){
    label.Margin=new Thickness(12);label.VerticalAlignment=VerticalAlignment.Top;label.HorizontalAlignment=HorizontalAlignment.Left;
@@ -64,9 +70,14 @@ sealed partial class MainWindow {
   buttons["side"].Content=side.IsVisible?L("收起分类"):L("展开分类");
   tools.IsVisible=bar.IsVisible&&s.Opened;
   total.IsVisible=s.Opened;
-  var resume=(Button)stage.Children.OfType<StackPanel>().First().Children[3];
-  resume.IsVisible=!s.Opened&&cfg.J.Length>0;
-  if(resume.IsVisible){resume.Content=(English?"Resume   ":"继续上次选片    ")+System.IO.Path.GetFileName(cfg.J);Tip(resume,cfg.J);}
+  recentFolders.IsVisible=!s.Opened&&!string.IsNullOrEmpty(cfg.J);
+  if(recentFolders.IsVisible){
+   resumeTitle.Text=English?"Resume last review  →":"继续上次选片  →";
+   bool split=!string.IsNullOrEmpty(cfg.R)&&cfg.J!=cfg.R;
+   jpegTag.IsVisible=rawTag.IsVisible=resumeRawPath.IsVisible=split;
+   resumeJpegPath.Text=cfg.J;resumeRawPath.Text=split?cfg.R:"";
+   Tip(resume,split?$"JPG    {cfg.J}\nRAW    {cfg.R}":cfg.J);
+  }
   foreach(string k in new[]{"similar","grid","compare","full"})buttons[k].IsVisible=s.Opened;
   buttons["keys"].Padding=new Thickness(Bounds.Width<1090?5:10,7);
  }
@@ -105,15 +116,26 @@ sealed partial class MainWindow {
   }
  }
  void StudioWelcome(){
-  var welcome=stage.Children.OfType<StackPanel>().First();
-  welcome.Margin=new Thickness(0,72,0,0);
-  ((TextBlock)welcome.Children[0]).FontWeight=FontWeight.SemiBold;
-  ((TextBlock)welcome.Children[1]).HorizontalAlignment=HorizontalAlignment.Center;
-  var open=(Button)welcome.Children[2];open.Padding=new Thickness(26,11);open.Margin=new Thickness(0,8,0,0);
-  var resume=Add(welcome,Btn("",()=>_=Run(()=>Open(cfg.J,cfg.R))));
-  resume.HorizontalAlignment=HorizontalAlignment.Center;resume.Background=Brushes.Transparent;resume.Foreground=Mint;
-  resume.MaxWidth=460;
-  hero.Margin=new Thickness(0,0,0,220);
+  welcome.MaxWidth=780;welcome.Margin=new Thickness(22,0);
+  welcome.HorizontalAlignment=HorizontalAlignment.Center;welcome.VerticalAlignment=VerticalAlignment.Center;
+  Add(welcome,hero);
+  Add(welcome,welcomeTitle).HorizontalAlignment=HorizontalAlignment.Center;welcomeTitle.FontWeight=FontWeight.SemiBold;
+  Add(welcome,welcomeHint).HorizontalAlignment=HorizontalAlignment.Center;
+  chooseFolder=Add(welcome,Btn("",()=>Folders(),true));
+  chooseFolder.HorizontalAlignment=HorizontalAlignment.Center;chooseFolder.Padding=new Thickness(26,11);chooseFolder.Margin=new Thickness(0,8,0,0);
+  var content=Stack(6);
+  Add(content,resumeTitle).HorizontalAlignment=HorizontalAlignment.Center;
+  var paths=Add(content,new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*"),RowDefinitions=new RowDefinitions("Auto,Auto")});
+  void PathRow(int row,TextBlock tag,TextBlock path){
+   Grid.SetRow(Add(paths,tag),row);tag.VerticalAlignment=VerticalAlignment.Top;tag.Margin=new Thickness(0,3,12,0);
+   Grid.SetRow(Add(paths,path),row);Grid.SetColumn(path,1);path.Margin=new Thickness(0,2);
+   path.TextWrapping=TextWrapping.Wrap;path.TextTrimming=TextTrimming.None;
+  }
+  PathRow(0,jpegTag,resumeJpegPath);PathRow(1,rawTag,resumeRawPath);
+  resume=Btn("",()=>_=Run(()=>Open(cfg.J,string.IsNullOrEmpty(cfg.R)?cfg.J:cfg.R)));
+  resume.Content=content;resume.Padding=new Thickness(18,12);resume.Background=C("171E25");
+  resume.HorizontalContentAlignment=HorizontalAlignment.Stretch;resume.HorizontalAlignment=HorizontalAlignment.Center;
+  recentFolders.Content=resume;Add(welcome,recentFolders);
   foreach(string key in new[]{"a0","a1","a2","a3","a4","pg0","pg1","esc","swap"}){
    buttons[key].ContentTemplate=new Avalonia.Controls.Templates.FuncDataTemplate<string>((text,_)=>{
     var parts=text.Split("  ",StringSplitOptions.RemoveEmptyEntries);

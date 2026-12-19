@@ -27,11 +27,11 @@ These paths are relative to the project folder after building. The source checko
 
 **RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images.
 
-## Review workspace (0.1.8 preview)
+## Review workspace (0.1.9 preview)
 
 Click the **eye and count** beside a category or Reject to browse just those shots without changing marks. Use **Back** or click the same eye to return. The category name itself applies the mark. The thumbnail strip fits more photos in taller windows. Scroll or drag the strip independently of the main image. On Windows, drag an edge or corner to resize the window.
 
-After editing marks, closing the window asks for confirmation. **Save and exit** stores progress locally and leaves originals in place. **Keep reviewing** returns to the current shot. When marks are pending, you can also review the proposed file operations. Older nine-category preferences are upgraded on load. The old default X changes to R. If R or 0 already has a custom binding, review the updated assignments in Shortcuts.
+After editing marks, closing the window asks for confirmation. **Save and exit** stores progress locally. **Discard and exit** clears the current album’s marks and viewing position, including progress saved earlier. Both options leave photos and recovery logs intact. The home screen shows the full path to the last folder, with separate JPEG and RAW paths when applicable. **Keep reviewing** returns to the current shot. When marks are pending, you can also review the proposed file operations. Older nine-category preferences are upgraded on load. The old default X changes to R. If R or 0 already has a custom binding, review the updated assignments in Shortcuts.
 
 For the selection and skip commands below, use ⌘ on a Mac in place of Ctrl.
 

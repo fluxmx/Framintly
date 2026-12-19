@@ -170,10 +170,7 @@ sealed partial class MainWindow:Window{
   Add(main,stage);Add(stage,view);Add(view,left);Add(view,right);
   Add(left,reference);Add(right,picture);BindPane(left,reference);BindPane(right,picture);
   Add(stage,gallery);
-  var welcome=Add(stage,Stack(14));welcome.HorizontalAlignment=HorizontalAlignment.Center;welcome.VerticalAlignment=VerticalAlignment.Center;
-  Add(welcome,Txt(L("从一组照片开始"),25)).HorizontalAlignment=HorizontalAlignment.Center;
-  Add(welcome,Txt(L("拖入照片文件夹，或分别选择 JPG 和 RAW 目录"),13,Dim));
-  Add(welcome,Btn(L("选择照片目录"),()=>Folders(),true)).HorizontalAlignment=HorizontalAlignment.Center;
+  Add(stage,welcome);
   notice=Add(stage,Box(toast,C("222830"),15,9,8));notice.IsVisible=false;notice.IsHitTestVisible=false;
   notice.HorizontalAlignment=HorizontalAlignment.Center;notice.VerticalAlignment=VerticalAlignment.Top;notice.Margin=new Thickness(10);
   filter.SelectionChanged+=(_,_)=>{if(!updating&&filter.SelectedIndex>=0){beforeCategory=null;ClearSelection();s.SetFilter(filter.SelectedIndex,s.Current);pin=null;Render();}};
@@ -229,9 +226,8 @@ sealed partial class MainWindow:Window{
   buttons["apply"].Content=L("核对并整理");
   buttons["side"].Content=side.IsVisible?L("收起分类"):L("展开分类");
   buttons["tools"].Content=bar.IsVisible?L("收起工具栏"):L("展开工具栏");
-  var welcome=stage.Children.OfType<StackPanel>().First();
-  ((TextBlock)welcome.Children[1]).Text=L("拖入照片文件夹，或分别选择 JPG 和 RAW 目录");
-  ((Button)welcome.Children[2]).Content=L("选择照片目录");
+  welcomeHint.Text=L("拖入照片文件夹，或分别选择 JPG 和 RAW 目录");
+  chooseFolder.Content=L("选择照片目录");
   notice.IsVisible=false;
  }
  void Setup(){
@@ -383,8 +379,8 @@ sealed partial class MainWindow:Window{
   if(InSeries&&!grid)Say(English?$"Shift ↑ ↓   Change set      {H(10)}   Compare      Esc   Back":$"Shift ↑ ↓   切换组      {H(10)}   对比      Esc   返回");
   file.Text=p==null?"":$"{s.Position+1} / {s.Visible.Count}      "+(pin==null?"":pin.Name+"   |   ")+p.Name+"    "+(p.Issue!=""?L(p.Issue):p.R==null?L("仅 JPG"):"+ "+Path.GetExtension(p.R)[1..].ToUpperInvariant())+"    ·    "+NameOf(p.Mark);
   Tip(file,file.Text);
-  var welcome=stage.Children.OfType<StackPanel>().First();welcome.IsVisible=p==null;
-  ((TextBlock)welcome.Children[0]).Text=s.Opened?L("当前范围没有照片"):L("从一组照片开始");
+  welcome.IsVisible=p==null;
+  welcomeTitle.Text=s.Opened?L("当前范围没有照片"):L("从一组照片开始");
   thumbPane.IsVisible=p!=null&&!grid&&!fullscreen;
   dataLine.IsVisible=p!=null&&!grid;gallery.IsVisible=p!=null&&grid;view.IsVisible=p!=null&&!grid;
   ResetStrip();gallery.Content=null;WorkspaceState();
