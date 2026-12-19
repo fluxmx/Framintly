@@ -178,8 +178,10 @@ jobs:
         run: |
           exec > >(tee publish.log) 2>&1
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
-          test "$(git rev-parse "$TAG^{commit}")" = "$SHA"
+          # Checkout can create a lightweight local tag for an annotated tag push.
+          # Verify the remote target directly without rewriting the checkout's tag.
+          git fetch --no-tags origin "refs/tags/$TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$SHA"
           ver=${TAG#v}
           files=("Framintly-$ver-arm64.dmg" "Framintly-$ver-win-x64.exe" "Framintly-$ver-x86_64.AppImage" "framintly_${ver}_amd64.deb")
           cd packages
