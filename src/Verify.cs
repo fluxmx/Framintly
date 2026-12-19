@@ -317,7 +317,18 @@ sealed partial class MainWindow{
    Test(magnifiers.All(l=>l.IsVisible)&&magnified[0].Source==reference.Source&&magnified[1].Source==picture.Source,"loupe uses both originals");
    Back();Test(!loupe&&magnifiers.All(l=>!l.IsVisible),"escape closes loupe");Compare();
    Full();Test(fullscreen&&!side.IsVisible&&!thumbPane.IsVisible&&!chrome.IsVisible,"focus hides controls");
+   if(OperatingSystem.IsMacOS()){
+    // AppKit changes Spaces asynchronously. Do not ask it to resize during the transition.
+    await Task.Delay(1400);await Wait(()=>WindowState==WindowState.FullScreen);
+   }
    Back();Test(!fullscreen&&side.IsVisible&&thumbPane.IsVisible,"focus exit restores layout");
+   if(OperatingSystem.IsMacOS()){
+    await Task.Delay(1400);await Wait(()=>WindowState==WindowState.Normal);
+    Width=960;Height=590;
+    // Fit two distinct thumbnail capacities inside a 1024 x 768 runner's work area.
+    thumbPane.Width=134;
+    await Wait(()=>Bounds.Height<=595);
+   }
    Test(Budget.Detect(2,32L<<30)==1&&Budget.Detect(16,4L<<30)==1&&Budget.Detect(4,8L<<30)==2&&Budget.Detect(12,32L<<30)==3,"automatic performance budgets");
    Test(CsvRows().Length==7&&CsvCell("=1+1").Contains("'="),"CSV row count and formula escaping");
    var xmp=Path.Combine(safe,"abc.JPG.xmp");var video=Path.Combine(safe,"abc.mp4");
@@ -354,11 +365,14 @@ sealed partial class MainWindow{
    for(int i=0;i<32;i++)File.Copy(orig.J,Path.Combine(scrollDir,$"IMG_{i:D3}.jpg"));
    await Open(scrollDir,scrollDir);await Wait(()=>picture.Source!=null&&stripSlots>0);
    await Capture("strip-small");
-   int small=stripSlots;
+   int small=stripSlots;double shortHeight=thumbPane.Bounds.Height;
    stripScroll.Value=10;
    Test(stripStart==10&&s.Position==0&&strip.Children[0].Tag==s.Visible[10],"scroll thumbnails without changing main image");
    Click((Button)strip.Children[1]);Test(s.Position==11,"select after scrolling");
-   Width=1240;Height=940;await Capture("strip-large");
+   Width=OperatingSystem.IsMacOS()?1000:1240;Height=OperatingSystem.IsMacOS()?656:940;
+   await Wait(()=>thumbPane.Bounds.Height>shortHeight);
+   await Capture("strip-large");
+   File.AppendAllText(Path.Combine(dir,"checks.txt"),$"Strip height {shortHeight} -> {thumbPane.Bounds.Height}, slots {small} -> {stripSlots}\n");
    Test(stripSlots>small&&strip.Children.Count==stripSlots&&strip.Children.OfType<Button>().Any(b=>b.Tag==s.Current),"resize adds previews and keeps current");
    if(OperatingSystem.IsWindows()){
     Test(resizeEdges.Count==8&&resizeEdges.All(e=>e.IsVisible),"all window edges enabled");
