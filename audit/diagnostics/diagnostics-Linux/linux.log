@@ -1,0 +1,163 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+squashfs-tools is already the newest version (1:4.6.1-1build1).
+squashfs-tools set to manually installed.
+xvfb is already the newest version (2:21.1.12-1ubuntu1.9).
+xauth is already the newest version (1:1.1.2-1build1).
+xauth set to manually installed.
+libfontconfig1 is already the newest version (2.15.0-1.1ubuntu2).
+libfontconfig1 set to manually installed.
+libxrandr2 is already the newest version (2:1.5.2-2build1).
+libxrandr2 set to manually installed.
+libx11-xcb1 is already the newest version (2:1.8.7-1ubuntu0.1).
+libx11-xcb1 set to manually installed.
+libxcursor1 is already the newest version (1:1.2.1-1build1).
+libxcursor1 set to manually installed.
+libxrender1 is already the newest version (1:0.9.10-1.1ubuntu0.1).
+libxrender1 set to manually installed.
+libsm6 is already the newest version (2:1.2.3-1build3).
+libsm6 set to manually installed.
+The following additional packages will be installed:
+  dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common
+  dbus-user-session libdbus-1-3
+Suggested packages:
+  fonts-noto-cjk-extra
+The following NEW packages will be installed:
+  dbus-x11 desktop-file-utils fonts-noto-cjk
+The following packages will be upgraded:
+  dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common
+  dbus-user-session libdbus-1-3 libxi6
+8 upgraded, 3 newly installed, 0 to remove and 203 not upgraded.
+Need to get 61.9 MB of archives.
+After this operation, 93.6 MB of additional disk space will be used.
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+Get:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-system-bus-common all 1.14.10-4ubuntu4.2 [82.4 kB]
+Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-session-bus-common all 1.14.10-4ubuntu4.2 [81.2 kB]
+Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-user-session amd64 1.14.10-4ubuntu4.2 [9968 B]
+Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-daemon amd64 1.14.10-4ubuntu4.2 [118 kB]
+Get:6 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-bin amd64 1.14.10-4ubuntu4.2 [39.3 kB]
+Get:7 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus amd64 1.14.10-4ubuntu4.2 [24.3 kB]
+Get:8 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libdbus-1-3 amd64 1.14.10-4ubuntu4.2 [211 kB]
+Get:9 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-x11 amd64 1.14.10-4ubuntu4.2 [23.4 kB]
+Get:10 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 desktop-file-utils amd64 0.27-2build1 [53.8 kB]
+Get:11 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 fonts-noto-cjk all 1:20230817+repack1-3 [61.2 MB]
+Get:12 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libxi6 amd64 2:1.8.1-1ubuntu0.2 [34.0 kB]
+Fetched 61.9 MB in 1s (99.5 MB/s)
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 216822 files and directories currently installed.)
+Preparing to unpack .../00-dbus-system-bus-common_1.14.10-4ubuntu4.2_all.deb ...
+Unpacking dbus-system-bus-common (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Preparing to unpack .../01-dbus-session-bus-common_1.14.10-4ubuntu4.2_all.deb ...
+Unpacking dbus-session-bus-common (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Preparing to unpack .../02-dbus-user-session_1.14.10-4ubuntu4.2_amd64.deb ...
+Unpacking dbus-user-session (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Preparing to unpack .../03-dbus-daemon_1.14.10-4ubuntu4.2_amd64.deb ...
+Unpacking dbus-daemon (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Preparing to unpack .../04-dbus-bin_1.14.10-4ubuntu4.2_amd64.deb ...
+Unpacking dbus-bin (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Preparing to unpack .../05-dbus_1.14.10-4ubuntu4.2_amd64.deb ...
+Unpacking dbus (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Preparing to unpack .../06-libdbus-1-3_1.14.10-4ubuntu4.2_amd64.deb ...
+Unpacking libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+Selecting previously unselected package dbus-x11.
+Preparing to unpack .../07-dbus-x11_1.14.10-4ubuntu4.2_amd64.deb ...
+Unpacking dbus-x11 (1.14.10-4ubuntu4.2) ...
+Selecting previously unselected package desktop-file-utils.
+Preparing to unpack .../08-desktop-file-utils_0.27-2build1_amd64.deb ...
+Unpacking desktop-file-utils (0.27-2build1) ...
+Selecting previously unselected package fonts-noto-cjk.
+Preparing to unpack .../09-fonts-noto-cjk_1%3a20230817+repack1-3_all.deb ...
+Unpacking fonts-noto-cjk (1:20230817+repack1-3) ...
+Preparing to unpack .../10-libxi6_2%3a1.8.1-1ubuntu0.2_amd64.deb ...
+Unpacking libxi6:amd64 (2:1.8.1-1ubuntu0.2) over (2:1.8.1-1ubuntu0.1) ...
+Setting up desktop-file-utils (0.27-2build1) ...
+Setting up libxi6:amd64 (2:1.8.1-1ubuntu0.2) ...
+Setting up fonts-noto-cjk (1:20230817+repack1-3) ...
+Setting up libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) ...
+Setting up dbus-session-bus-common (1.14.10-4ubuntu4.2) ...
+Setting up dbus-system-bus-common (1.14.10-4ubuntu4.2) ...
+Setting up dbus-bin (1.14.10-4ubuntu4.2) ...
+Setting up dbus-daemon (1.14.10-4ubuntu4.2) ...
+Setting up dbus-user-session (1.14.10-4ubuntu4.2) ...
+Setting up dbus (1.14.10-4ubuntu4.2) ...
+A reboot is required to replace the running dbus-daemon.
+Please reboot the system when convenient.
+Setting up dbus-x11 (1.14.10-4ubuntu4.2) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+Not building database; man-db/auto-update is not 'true'.
+Processing triggers for fontconfig (2.15.0-1.1ubuntu2) ...
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart networkd-dispatcher.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+  Determining projects to restore...
+  Restored /home/runner/work/Framintly/Framintly/src/PhotoSelectCross.csproj (in 10.09 sec).
+Build directory /home/runner/framintly-build.qx2oai
+   Compiling photo_pairs v0.1.0 (/home/runner/framintly-build.qx2oai/native)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.09s
+     Running unittests src/lib.rs (native/target/debug/build/photo_pairs/306797d0284acf91/out/photo_pairs-306797d0284acf91)
+
+running 2 tests
+test paired_and_ambiguous ... ok
+test large_folder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests photo_pairs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling photo_pairs v0.1.0 (/home/runner/framintly-build.qx2oai/native)
+    Finished `release` profile [optimized] target(s) in 0.97s
+  Determining projects to restore...
+  Restored /home/runner/framintly-build.qx2oai/src/PhotoSelectCross.csproj (in 6.67 sec).
+  PhotoSelectCross -> /home/runner/framintly-build.qx2oai/src/bin/Release/net10.0/linux-x64/Framintly.dll
+  PhotoSelectCross -> /home/runner/framintly-build.qx2oai/app/usr/lib/framintly/
+dpkg-deb: building package 'framintly' in 'framintly_0.1.11_amd64.deb'.
+/home/runner/work/Framintly/Framintly/tools/runtime-x86_64: OK
+Parallel mksquashfs: Using 4 processors
+Creating 4.0 filesystem on fs.squashfs, block size 1048576.
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 1048576
+	compressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 39018.14 Kbytes (38.10 Mbytes)
+	38.03% of uncompressed filesystem size (102597.60 Kbytes)
+Inode table size 2903 bytes (2.83 Kbytes)
+	33.02% of uncompressed inode table size (8791 bytes)
+Directory table size 3304 bytes (3.23 Kbytes)
+	37.87% of uncompressed directory table size (8725 bytes)
+Number of duplicate files found 2
+Number of inodes 264
+Number of files 235
+Number of fragments 37
+Number of symbolic links 2
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 27
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+944632
+b73efc9d81c3617c7f8b9f57939baf04de12afe53577b13df233c41bed58cdc3  framintly_0.1.11_amd64.deb
+b4af28f111ed322f364dc37f34bcdf0856694acaa0954ae1ec2b163afe90471a  Framintly-0.1.11-x86_64.AppImage
+TOTAL161
+TOTAL161
