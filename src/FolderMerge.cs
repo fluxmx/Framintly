@@ -43,17 +43,17 @@ sealed class FolderMerge {
     if(stems.TryGetValue(stem,out var occupied)||existing.Contains(file.Name))plan.Errors.Add(path+"\n"+L("目标已存在 ")+(occupied??Path.Combine(target,file.Name)));
     if(!slots.TryAdd(slot,path))plan.Errors.Add(slots[slot]+"\n"+path);
     batch.Snapshot.Add((path,file.Length,file.LastWriteTimeUtc.Ticks));
-    plan.Ops.Add(new Record{From=path,To=Path.Combine(target,file.Name),Move=move});
+    plan.Ops.Add(new Record{From=path,To=Path.Combine(target,file.Name),Move=move,Length=file.Length,Ticks=file.LastWriteTimeUtc.Ticks});
    }
   }
   return batch;
  }
- public void Execute(string log,Action<int> report){
+ public void Execute(string log,Action<int> report,TransferControl control=null){
   if(Plan.Errors.Count!=0||Plan.Ops.Count==0)throw new IOException(L("没有待处理文件"));
   var first=Plan.Ops[0];
   var fresh=Scan(sources,Path.GetDirectoryName(first.To),first.Move,recursive);
   if(fresh.Plan.Errors.Count!=0||!Snapshot.SequenceEqual(fresh.Snapshot))throw new IOException(L("文件或配对已改变，请重新扫描后再整理。"));
-  Plan.Run(log,report,true);
+  Plan.Run(log,report,true,control);
  }
 }
 sealed partial class MainWindow {
@@ -182,6 +182,7 @@ sealed partial class MainWindow {
     });});
    })).IsEnabled=last!=null;
    Add(undo,Btn(L("恢复最近一次整理"),Restore)).IsEnabled=s.Last!=null;
+   Add(undo,Btn(English?"Recovery history":"恢复记录",History));
   }
   Choose();
  }
@@ -192,13 +193,14 @@ sealed partial class MainWindow {
    MergeSummary(batch);
    if(plan.Errors.Count==0&&plan.Ops.Count>0)Note(English?"Check that matching JPG and RAW names across folders belong together.":"请核对不同目录的同名 JPG 和 RAW 是否属于同一张照片。");
    bool blocked=plan.Errors.Count>0;
+   if(!blocked)try{plan.CheckSpace();}catch(Exception e){blocked=true;Note(e.Message,Tone(-1));}
    Add(actions,Btn(English?"Back":"返回",back));
    Accept(move?(English?"Move files":"确认移动"):(English?"Copy files":"确认复制"),()=>{
     Dismiss();_=Run(async()=>{
      Lock(L("正在校验源文件…"));
      try{
       var log=Path.Combine(s.Home,"merge-"+DateTime.UtcNow.Ticks+".xml");
-      await Task.Run(()=>batch.Execute(log,n=>{if(n%10==1)Dispatcher.UIThread.Post(()=>Say($"{n} / {plan.Ops.Count}"));}));
+      await Transfer(plan.Ops.Count,(control,progress)=>Task.Run(()=>batch.Execute(log,progress,control)));
       await RefreshMerge();
       Message(English?"Merge complete":"合并完成",(English?$"{plan.Ops.Count} files in ":$"已合并 {plan.Ops.Count} 个文件到 ")+target);
      }finally{Unlock();if(overlay!=null)shell.IsEnabled=false;}

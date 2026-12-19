@@ -70,7 +70,7 @@ sealed partial class MainWindow {
  }
  void RailActions(){
   for(int i=0;i<9;i++){
-   numbers[i].Text=H(13+i);names[i].Text=NameOf(i+1);Tip(catButtons[i],names[i].Text);
+   numbers[i].Foreground=Tone(i+1);numbers[i].Text=H(13+i);names[i].Text=NameOf(i+1);Tip(catButtons[i],names[i].Text);
   }
   buttons["undo"].Content=(English?"Undo":"撤销")+"  "+H(6);
   buttons["clear"].Content=(English?"Clear":"清除")+"  "+H(8);
@@ -92,6 +92,7 @@ sealed partial class MainWindow {
    ["restore"]="M3 5H9L15 12H21 M3 19H9L15 12 M17 8L21 12L17 16",
    ["settings"]="M3 7H6 M11 7H21 M6 5H11V9H6Z M3 17H13 M18 17H21 M13 15H18V19H13Z"
   }){
+   if(id=="full"||id=="similar")continue;
    var button=buttons[id];var data=Geometry.Parse(path);
    button.ContentTemplate=new Avalonia.Controls.Templates.FuncDataTemplate<string>((text,_)=>{
     var line=Row(6);

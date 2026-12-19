@@ -12,17 +12,20 @@ sealed class Similarity {
   return (stem[..i].ToUpperInvariant(),n);
  }
  // dHash captures edges. Compare the RGB blocks too so matching outlines alone cannot form a group.
- sealed record Fingerprint(int Orientation,ulong Hash,SKColor[] Blocks){
-  public bool Matches(Fingerprint other,bool anchor=false){
+ sealed record Fingerprint(int Orientation,ulong Hash,SKColor[] Blocks,Shot Meta){
+  public bool Matches(Fingerprint other,int mode,bool anchor=false){
    if(other==null||Orientation!=other.Orientation)return false;
    int bits=BitOperations.PopCount(Hash^other.Hash);
-   if(bits>(anchor?21:16))return false;
-   int diff=0;
+   if(Meta.Taken is DateTime time&&other.Meta.Taken is DateTime prior&&Math.Abs((time-prior).TotalSeconds)>(anchor?180:mode switch{0=>5,2=>90,_=>25}))return false;
+   if(Meta.Focal is double a1&&other.Meta.Focal is double b1&&Math.Max(a1,b1)>Math.Min(a1,b1)*(mode switch{0=>1.08,2=>1.75,_=>1.32}))return false;
+   int allowance=mode switch{0=>-6,2=>5,_=>0};
+   if(bits>(anchor?21:16)+allowance)return false;
+   int diff=0,local=0;
    for(int i=0;i<Blocks.Length;i++){
     var a=Blocks[i];var b=other.Blocks[i];
-    diff+=Math.Abs(a.Red-b.Red)+Math.Abs(a.Green-b.Green)+Math.Abs(a.Blue-b.Blue);
+    int delta=Math.Abs(a.Red-b.Red)+Math.Abs(a.Green-b.Green)+Math.Abs(a.Blue-b.Blue);diff+=delta;if(delta>144)local++;
    }
-   return diff<=Blocks.Length*3*(anchor?32:bits<=8?29:21);
+   return local<=(anchor?18:11)+allowance&&diff<=Blocks.Length*3*((anchor?32:bits<=8?29:21)+allowance);
   }
  }
  static Fingerprint Read(string file){
@@ -42,9 +45,9 @@ sealed class Similarity {
   static int Y(SKColor c)=>c.Red*3+c.Green*6+c.Blue;
   ulong bits=0;
   for(int i=0;i<72;i++)if(i%9!=8)bits=(bits<<1)|(Y(pixels[i])>Y(pixels[i+1])?1UL:0UL);
-  return new Fingerprint(orientation<=1?1:orientation,bits,pixels);
+  return new Fingerprint(orientation<=1?1:orientation,bits,pixels,Shot.Read(file));
  }
- public static Similarity Find(IEnumerable<Photo> photos,CancellationToken token,Action<int,int> report){
+ public static Similarity Find(IEnumerable<Photo> photos,CancellationToken token,Action<int,int> report,int precision=1){
   var result=new Similarity();
   var items=photos.Where(p=>p.Issue=="").Select(p=>(photo:p,id:Sequence(p.J))).Where(p=>p.id.HasValue)
     .OrderBy(p=>p.id.Value.prefix,StringComparer.Ordinal).ThenBy(p=>p.id.Value.number).ToArray();
@@ -62,10 +65,10 @@ sealed class Similarity {
    for(int j=i-1;j>=Math.Max(0,i-4)&&Near(i,j);j--){
     if(samples[j]==null)continue;
     result.Compared++;
-    if(!samples[i].Matches(samples[j]))continue;
+    if(!samples[i].Matches(samples[j],precision))continue;
     if(group[j]==0){sets.Add(new List<int>{j});group[j]=sets.Count;}
     var set=sets[group[j]-1];
-    if(!samples[i].Matches(samples[set[0]],true))continue;
+     if(set[0]!=j&&!samples[i].Matches(samples[set[0]],precision,true))continue;
     set.Add(i);group[i]=group[j];break;
    }
   }
@@ -84,17 +87,17 @@ sealed partial class MainWindow {
   if(!InSeries)return;
   var id=Math.Clamp(SeriesIndex+step,0,boundaries.Length-1);
   if(SeriesIndex==id)return;
-  pin=null;s.Position=boundaries[id];Render();
+  ClearSelection();pin=null;s.Position=boundaries[id];Render();
  }
  void ExitSeries(){
-  var keep=s.Current;s.SetFilter(0,keep);grid=false;pin=null;Render();
+  ClearSelection();var keep=s.Current;s.SetFilter(0,keep);grid=false;pin=null;Render();
  }
  async Task Similar(){
   if(InSeries){ExitSeries();return;}
   if(s.Album.Pics.Count<2)return;
   if(indexed!=s.Album||matches==null){
    Modal(English?"Find similar shots":"识别相似照片",530);
-   Note(English?"Checking nearby numbers with the same filename prefix. Only the image content determines a match. No marks will change.":"只比较同一文件名前缀、序号相差不超过 4 的照片。根据画面结构与色彩分组，不改变任何标记。");
+   Note(English?"Checking nearby numbers with the same filename prefix. Compare structure and color, plus capture time and focal length when available. No marks will change.":"只比较同一文件名前缀、序号相差不超过 4 的照片。结合画面结构、色彩及可用的拍摄时间和焦距分组，不改变任何标记。");
    var bar=Add(panel,new ProgressBar{Height=5,Foreground=Mint,Maximum=1});
    var info=Note(English?"Reading previews…":"正在读取预览…",Mint);
    var card=overlay;
@@ -107,7 +110,7 @@ sealed partial class MainWindow {
     var found=await Task.Run(()=>Similarity.Find(album.Pics,cancel.Token,(done,total)=>Dispatcher.UIThread.Post(()=>{
      if(card!=overlay)return;
      bar.Value=done/(double)Math.Max(total,1);info.Text=$"{done} / {total}";
-    })));
+    }),cfg.Precision));
     if(card!=overlay||album!=s.Album)return;
     indexed=album;matches=found;Dismiss();
    }catch(OperationCanceledException){return;}finally{card.DetachedFromVisualTree-=Stop;}
@@ -115,6 +118,7 @@ sealed partial class MainWindow {
   if(matches.Groups.Count==0){
    Message(English?"No similar shots found":"未找到相似组",English?"Check that filenames end in nearby sequence numbers. You can still compare any two photos with Compare.":"请确认文件名末尾是相邻编号。仍可用「对比」手动比较照片。");return;
   }
+  ClearSelection();overview=false;
   var current=s.Current;
   boundaries=new int[matches.Groups.Count];
   var visible=new List<Photo>();

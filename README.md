@@ -25,11 +25,25 @@ These paths are relative to the project folder after building. The source checko
 3. **Review & organize.** Expand each category to check paired filenames and destinations. Picks move by default. Uncheck the move option to copy them. Rejected files always move to `dustbin`.
 4. **Undo batch** restores the latest batch for the current folder selection. It returns moved files and verifies originals and copies before removing newly created copies. Missing or changed files and potential overwrites can interrupt recovery. Keep a backup and avoid organizing the same folders in two sessions.
 
-**RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images or sync XMP sidecars.
+**RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images.
 
-## Similar shots (Windows 0.1.6 preview)
+## Review workspace (Windows 0.1.7 preview)
 
-Open a folder and select **Similar**. Framintly compares each numbered JPEG with up to four preceding candidates that share its prefix and differ by at most four sequence numbers. It checks changes in brightness and block colors on local thumbnails. Files without trailing numbers, singletons, ambiguous pairs and unreadable images may be absent. Select **All shots** to return.
+- **Focus** hides controls. Press F to enter or leave. Move the pointer to the top edge to reveal tools. Ctrl + ↓ wraps to the next unmarked photo in the current view. Progress counts picks and rejects across the album. Unmarked files stay in place.
+- **Bursts** opens the similar sets described below. Select **Compare** and enable **Loupe**. Point at either photo to inspect both at the same relative coordinates. Allow both originals to load. Check alignment yourself if the framing changed.
+- **Overview** groups photos by category. Drag photos onto a category to reassign them. In a grid, click **Select**, Ctrl-click to toggle, Shift-click for a range, or press Ctrl+A for the entire view. Use 1–9, X or clear on the selection. Z undoes the entire batch. Esc clears the selection. **Export** writes album paths and marks to a new CSV file. Review paths before sharing.
+
+Drag the right edge of the thumbnail strip to resize it. Click category numbers in Settings to change colors. Choose Auto, Eco, Balanced or High. Auto selects decode concurrency, cache size and preload distance from processor and memory capacity. Fast navigation cancels stale work. After a pause, preloading favors the direction of travel.
+
+### File safety
+
+The organizing dialog can include matching XMP, MOV, MP4, WAV and THM files. This is off by default. Check the companion list carefully because same-named videos will follow the photo. RAW cleanup and folder merges exclude companions.
+
+Organizing and merging check space, conflicts and file hashes. You can pause or cancel. Cancellation attempts to reverse completed changes. After a power or drive failure, reconnect the original drive and open **Merge / Undo → Recovery history**. Review interrupted batches first, then work backwards through the album’s organizing batches and all folder merges. Ambiguous copies need manual review. An interrupted write may leave a temporary `.framintly-*.part` file. Keep a separate backup of your originals.
+
+### Similar shots
+
+Open a folder and select **Bursts**. Framintly compares each numbered JPEG with up to four preceding candidates that share its prefix and differ by at most four sequence numbers. It checks brightness patterns and local color differences, plus capture time and focal length when available. Choose Strict, Standard or Loose in Settings. Files without trailing numbers, singletons, ambiguous pairs and unreadable images may be absent. Select **All shots** to return.
 
 - Click **Compare** on a set. Number keys and X apply to the right photo. Tab swaps sides. Shift + ↑ / ↓ changes sets.
 - Press Space for 100% detail. Fit view can use an embedded camera preview, which may be stale after edits. Wait for the original to load when judging detail.

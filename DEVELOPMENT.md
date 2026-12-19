@@ -10,7 +10,7 @@ Run .\verify.ps1 -Publish from the project folder in PowerShell. It builds the R
 
 Run the published Windows executable with `--bench <absolute-output-directory> <absolute-photo-directory> zh-CN` for a single folder of paired JPEGs and RAW files. Use an isolated output directory under tests. This developer harness expects a large numbered sequence with at least 61 images and two similar sets. It saves screenshots and file names locally. Keep them private. Marks and settings are isolated in a unique output folder. No organize or merge command runs.
 
-The timer starts before the folder scan, after application startup. Timings measure frame availability in the app. Set FRAMINTLY_LONG_CHECK=1 for a full sweep with up to two logical processors. FRAMINTLY_PIXEL_CHECK=1 separately compares the rotated 61st original to decoded pixels after the measured run. Disk cache, camera previews, monitor scaling and hardware affect results.
+The timer starts before the folder scan, after application startup. Timings measure frame availability in the app. Set FRAMINTLY_LONG_CHECK=1 for a full sweep with up to two logical processors and the Eco profile. FRAMINTLY_PIXEL_CHECK=1 also runs the strict and loose similarity profiles and compares the rotated 61st original to decoded pixels after the measured run. Disk cache, camera previews, monitor scaling and hardware affect results.
 
 Windows single-file publishing uses partial trimming. The XML models for preferences, progress and undo history are preserved in src/preserve.xml. Keep this list updated when adding any serialization model. Run both languages and verify undo, rollback, settings and progress on the published executable. For a control build without trimming, pass -p:PublishTrimmed=false to dotnet publish.
 

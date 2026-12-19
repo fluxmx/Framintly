@@ -265,6 +265,58 @@ sealed partial class MainWindow{
    Width=960;Height=590;await Capture("small");
    var edge=catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this);
    Test(edge?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all nine categories at minimum height");
+   Overview();await Wait(()=>gallery.Content!=null);
+   Selection(0,KeyModifiers.Control);Selection(2,KeyModifiers.Shift);
+   Test(selected.Count==3&&overview,"range select in overview");
+   Mark(1);Test(s.Visible.Take(3).All(p=>p.Mark==1)&&s.Undo.Count==1&&selected.Count==0,"batch mark is one undo");
+   Test(progress.Text.Contains("3 / 6")&&progress.Text.Contains("50%")&&meter.Value==50,"progress counts only");
+   s.Position=0;Skip();Test(s.Position==3,"skip marked photos");
+   Undo();Test(s.Visible.All(p=>p.Mark==0),"undo entire batch");
+   HandleKey(this,new KeyEventArgs{Key=Key.A,KeyModifiers=KeyModifiers.Control,RoutedEvent=KeyDownEvent});
+   Test(selected.Count==6,"select all in view");
+   Back();Test(selected.Count==0&&overview,"escape clears selection first");
+   Overview();GridMode();Selection(0,KeyModifiers.Control);filter.SelectedIndex=10;
+   Test(selected.Count==0&&s.Filter==10,"filter clears selection");
+   filter.SelectedIndex=0;GridMode();Compare();
+   await Wait(()=>picture.Source!=null&&reference.Source!=null);
+   ToggleLens();PointLens(picture,new Point(picture.Width*.5,picture.Height*.5));
+   await Wait(()=>originals.Count==2);
+   Test(magnifiers.All(l=>l.IsVisible)&&magnified[0].Source==reference.Source&&magnified[1].Source==picture.Source,"loupe uses both originals");
+   Back();Test(!loupe&&magnifiers.All(l=>!l.IsVisible),"escape closes loupe");Compare();
+   Full();Test(fullscreen&&!side.IsVisible&&!thumbPane.IsVisible&&!chrome.IsVisible,"focus hides controls");
+   Back();Test(!fullscreen&&side.IsVisible&&thumbPane.IsVisible,"focus exit restores layout");
+   Test(Budget.Detect(2,32L<<30)==1&&Budget.Detect(16,4L<<30)==1&&Budget.Detect(4,8L<<30)==2&&Budget.Detect(12,32L<<30)==3,"automatic performance budgets");
+   Test(CsvRows().Length==7&&CsvCell("=1+1").Contains("'="),"CSV row count and formula escaping");
+   var xmp=Path.Combine(safe,"abc.JPG.xmp");var video=Path.Combine(safe,"abc.mp4");
+   File.WriteAllText(xmp,"edits");File.WriteAllText(video,"sample");
+   item.Mark=3;Test(Plan.Make(new[]{item},new Prefs()).Ops.Count==2,"companions off by default");
+   var attached=Plan.Make(new[]{item},new Prefs(),true);
+   Test(attached.Ops.Count==4&&attached.Ops.Count(x=>x.Extra)==2,"matching XMP and video");
+   using(var cancel=new TransferControl()){
+    cancel.Pause(true);var check=Task.Run(cancel.Check);await Task.Delay(50);
+    Test(!check.IsCompleted,"pause holds work");cancel.Pause(false);await check;
+    bool cancelled=false;
+    try{attached.Run(Path.Combine(dir,"cancel.xml"),k=>cancel.Cancel(),false,cancel);}catch(OperationCanceledException){cancelled=true;}
+    Test(cancelled&&attached.Ops.All(x=>File.Exists(x.From)&&!File.Exists(x.To)),"cancel after first move reverses batch");
+   }
+   var changedExtra=Plan.Make(new[]{item},new Prefs(),true);
+   File.AppendAllText(video,"update");failed=false;
+   try{changedExtra.Run(Path.Combine(dir,"edited-extra.xml"),_=>{});}catch(IOException){failed=true;}
+   Test(failed&&changedExtra.Ops.All(x=>File.Exists(x.From)&&!File.Exists(x.To)),"edited companion stops entire group");
+   attached=Plan.Make(new[]{item},new Prefs(),true);
+   var partial=Path.Combine(s.Folder,"batch-101.xml");
+   attached.Run(partial,_=>{});
+   File.WriteAllBytes(partial+".done",new byte[]{1,1,1});File.WriteAllText(partial+".pending","1");
+   History();Test(panel.Children.OfType<Button>().Any(),"interrupted batch appears in history");Dismiss();
+   Plan.Restore(partial);
+   Test(attached.Ops.All(x=>File.Exists(x.From)&&!File.Exists(x.To))&&!Plan.Interrupted(partial),"recover rename before commit record");
+   item.Mark=4;var collisionPlan=Plan.Make(new[]{item},new Prefs());
+   string conflictLog=Path.Combine(dir,"restore-collision.xml");
+   collisionPlan.Run(conflictLog,_=>{});File.WriteAllText(item.J,"new file");
+   failed=false;try{Plan.Restore(conflictLog);}catch(IOException){failed=true;}
+   Test(failed&&collisionPlan.Ops.All(o=>File.Exists(o.To))&&File.ReadAllText(item.J)=="new file","whole restore preflight before any changes");
+   File.Delete(item.J);Plan.Restore(conflictLog);
+   Test(File.Exists(item.R)&&File.ReadAllText(item.J)=="one","retry after conflict");
   }
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }

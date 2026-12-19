@@ -7,7 +7,7 @@ sealed class Session {
  public int Position,Filter,Recent=1;
  public string Folder="";
  public bool Opened=>Folder.Length>0;
- public Stack<(Photo,int)> Undo=new();
+ public Stack<(Photo Item,int Before)[]> Undo=new();
  public Session(string home){
   Home=home;Directory.CreateDirectory(Home);
   Config=Store.Read<Prefs>(Path.Combine(Home,"options.xml"));Language.Apply(Config.UiLanguage);
@@ -40,15 +40,28 @@ sealed class Session {
  public void Mark(int mark){
   var p=Current;if(p==null)return;
   if(mark>0)Recent=mark;
-  if(mark!=p.Mark){Undo.Push((p,p.Mark));p.Mark=mark;}
+  if(mark!=p.Mark){Undo.Push(new[]{(p,p.Mark)});p.Mark=mark;}
   if(!Matches(p)){Visible.RemoveAt(Position);Go(0);}else if(Config.Auto)Go(1);
   Save();
  }
+ public void MarkMany(IEnumerable<Photo> photos,int mark){
+  var changes=photos.Distinct().Where(p=>p.Mark!=mark).Select(p=>(Item:p,Before:p.Mark)).ToArray();
+  if(changes.Length==0)return;
+  if(mark>0)Recent=mark;
+  Undo.Push(changes);
+  foreach(var pair in changes)pair.Item.Mark=mark;
+  if(Filter>0){Visible.RemoveAll(p=>!Matches(p));Go(0);}
+  Save();
+ }
  public void Back(){
-  if(Undo.TryPop(out var prev)){prev.Item1.Mark=prev.Item2;if(Filter==-1&&Visible.Contains(prev.Item1))Position=Visible.IndexOf(prev.Item1);else SetFilter(0,prev.Item1);Save();}
+  if(!Undo.TryPop(out var changes))return;
+  foreach(var pair in changes)pair.Item.Mark=pair.Before;
+  var first=changes[0].Item;
+  if(Filter==-1&&Visible.Contains(first))Position=Visible.IndexOf(first);else SetFilter(0,first);
+  Save();
  }
  public string Last=>Opened?Directory.EnumerateFiles(Folder,"batch-*.xml").OrderDescending().FirstOrDefault():null;
- public async Task Execute(Plan plan,List<Photo> selected,bool loose,Action<int> progress){
+ public async Task Execute(Plan plan,List<Photo> selected,bool loose,Action<int> progress,TransferControl control=null){
   if(plan.Ops.Count==0)throw new Exception(L("没有待处理文件"));
   var ids=plan.Ops.Select(o=>o.From).ToHashSet();
   var required=selected.Where(p=>p.Sources().Any(ids.Contains)).Select(p=>p.Key).ToHashSet();
@@ -57,7 +70,7 @@ sealed class Session {
    var fresh=Album.Scan(j,r);
    required.ExceptWith((loose?fresh.Loose:fresh.Pics).Where(p=>p.Issue=="").Select(p=>p.Key));
    if(required.Count!=0)throw new IOException(L("文件或配对已改变，请重新扫描后再整理。"));
-   plan.Run(Path.Combine(Folder,"batch-"+DateTime.UtcNow.Ticks+".xml"),progress);
+   plan.Run(Path.Combine(Folder,"batch-"+DateTime.UtcNow.Ticks+".xml"),progress,false,control);
   });
   foreach(var p in Album.Pics)if(ids.Contains(p.J))p.Mark=0;
   await Load(j,r);

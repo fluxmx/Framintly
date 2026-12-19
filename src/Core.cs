@@ -9,6 +9,10 @@ using System.Text.RegularExpressions;
 
 public class Prefs {
  public string UiLanguage="system";
+ public int Performance,Precision=1,StripWidth=116,WindowX,WindowY;
+ public double WindowWidth,WindowHeight;
+ public bool WasMaximized,ToolbarHidden,RailHidden;
+ public int[] Palette=Enumerable.Range(0,9).ToArray();
  static readonly string[] Defaults={"精修","客户交付","作品集","分享","备选","分类 6","分类 7","分类 8","分类 9"};
  public string[] Groups=Defaults.Select(L).ToArray();
  public static string[] LocalizeGroups(string[] names,bool english){
@@ -65,74 +69,35 @@ public class Store {
   if(File.Exists(p))File.Replace(t,p,null);else File.Move(t,p);
  }
 }
-public class Record {public string From,To,Hash;public bool Move;}
+public class Record {public string From,To,Hash;public bool Move,Extra;public long Ticks,Length;}
 public class Journal {public List<Record> Entries=new List<Record>();}
-public class Plan {
+public partial class Plan {
  public List<Record> Ops=new List<Record>();public List<string> Errors=new List<string>();public long Bytes;
- public static Plan Make(IEnumerable<Photo> chosen,Prefs settings){
+ public static Plan Make(IEnumerable<Photo> chosen,Prefs settings,bool companions=false){
   settings.Validate();var plan=new Plan();
-  foreach(var x in chosen.Where(x=>x.Mark!=0)){
+  var picks=chosen.Where(x=>x.Mark!=0).ToArray();
+  var extras=(companions?Extras(picks):Enumerable.Empty<string>()).ToLookup(ExtraKey,StringComparer.OrdinalIgnoreCase);
+  var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  foreach(var x in picks){
    try{
     if(x.Issue!="")throw new IOException(L(x.Issue));
     if(x.Stamp()!=x.Key)throw new IOException(L("文件已变化"));
     var list=new List<Record>();
-    foreach(string p in x.Sources()){
+    var linked=x.Sources().SelectMany(p=>extras[Path.Combine(Path.GetDirectoryName(p),BaseName(p))])
+     .Where(p=>!p.EndsWith(".xmp",StringComparison.OrdinalIgnoreCase)||!(Album.IsJ(BaseName(p))||Album.IsR(BaseName(p)))||x.Sources().Any(src=>string.Equals(Path.GetFileName(src),BaseName(p),StringComparison.OrdinalIgnoreCase))).Distinct();
+    foreach(string p in x.Sources().Concat(linked)){
      Album.Safe(p);string root=Path.GetDirectoryName(p);Album.Safe(root);
      string d=Path.Combine(root,x.Mark<0?"dustbin":settings.Groups[x.Mark-1]);
      if(Directory.Exists(d))Album.Safe(d);
      string dest=Path.Combine(d,Path.GetFileName(p));
      if(File.Exists(d)||File.Exists(dest)||Directory.Exists(dest))throw new IOException(L("目标已存在 ")+Path.GetFileName(d)+"/"+Path.GetFileName(dest));
-     list.Add(new Record{From=p,To=dest,Move=x.Mark<0||settings.Move});
+     if(!seen.Add(p))throw new IOException(L("目标已存在 ")+p);
+     list.Add(new Record{From=p,To=dest,Move=x.Mark<0||settings.Move,Extra=Companion(p),Ticks=Stamp(p),Length=new FileInfo(p).Length});
     }
     plan.Bytes+=list.Where(v=>!v.Move).Sum(v=>new FileInfo(v.From).Length);
     plan.Ops.AddRange(list);
    }catch(Exception e){plan.Errors.Add(x.Name+" · "+e.Message);}
   }
   return plan;
- }
- public static string Hash(string p){using(var f=File.OpenRead(p))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(f));}
- public void Run(string log,Action<int> report,bool merge=false){
-  foreach(var g in Ops.Where(o=>!o.Move).GroupBy(o=>Path.GetPathRoot(o.To))){
-   if(g.Key?.Length==3&&new DriveInfo(g.Key).AvailableFreeSpace<g.Sum(o=>new FileInfo(o.From).Length))throw new IOException(L("空间不足 ")+g.Key);
-  }
-  if(File.Exists(log))throw new IOException(L("操作记录已存在"));
-  var journal=new Journal();
-  foreach(var op in Ops){
-   var d=Path.GetDirectoryName(op.To);Directory.CreateDirectory(d);Album.Safe(d);Album.Safe(op.From);
-   op.Hash=Hash(op.From);
-   journal.Entries.Add(op);
-  }
-  Store.Save(log,journal);
-  int n=0;
-  try{
-   using(var committed=new FileStream(log+".done",FileMode.CreateNew,FileAccess.Write,FileShare.None))
-   foreach(var op in Ops){
-    Album.Safe(Path.GetDirectoryName(op.To));Album.Safe(op.From);
-    if(op.Move)File.Move(op.From,op.To);else File.Copy(op.From,op.To,false);
-    n++;committed.WriteByte(1);committed.Flush(true);report(n);
-    if(Hash(op.To)!=op.Hash)throw new IOException(L("校验失败 ")+op.To);
-   }
-  }catch{
-   journal.Entries=Ops.Take(n).ToList();Store.Save(log,journal);
-   Restore(log,merge);throw;
-  }
- }
- public static void Restore(string log,bool merge=false){
-  var j=Store.Read<Journal>(log);
-  long count=File.Exists(log+".done")?new FileInfo(log+".done").Length:0;
-  foreach(var op in j.Entries.Take((int)Math.Min(count,j.Entries.Count)).Reverse()){
-   string src=Path.GetFullPath(op.From),dst=Path.GetFullPath(op.To);
-   if((!merge&&Path.GetDirectoryName(Path.GetDirectoryName(dst))!=Path.GetDirectoryName(src))||src==dst||Path.GetFileName(src)!=Path.GetFileName(dst)||(!Album.IsR(src)&&!Album.IsJ(src)))throw new IOException(L("记录目录异常"));
-   if(!File.Exists(op.To)){if(!File.Exists(op.From))throw new IOException(L("文件缺失 ")+op.From);continue;}
-   Album.Safe(Path.GetDirectoryName(op.To));Album.Safe(op.To);Album.Safe(Path.GetDirectoryName(op.From));
-   if(Hash(op.To)!=op.Hash)throw new IOException(L("目标已变化，停止恢复 ")+op.To);
-   if(op.Move)File.Move(op.To,op.From);
-   else{
-    Album.Safe(op.From);
-    if(Hash(op.From)!=op.Hash)throw new IOException(L("原件已变化，保留副本 ")+op.To);
-    File.Delete(op.To);
-   }
-  }
-  File.Move(log,log+".restored");
  }
 }

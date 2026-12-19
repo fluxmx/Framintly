@@ -21,6 +21,8 @@ sealed partial class MainWindow {
    bmp.Render(this);bmp.Save(Path.Combine(output,title+".png"));
   }
   await Open(source,source);
+  if(Environment.GetEnvironmentVariable("FRAMINTLY_LONG_CHECK")=="1")pool.Configure(1);
+  Log($"profile {pool.Profile}");
   var scan=clock.ElapsedMilliseconds;
   await WaitFor(()=>picture.Source!=null);
   Log($"pairs={s.Album.Pics.Count(p=>p.R!=null)} of {s.Visible.Count} scan={scan} first={clock.ElapsedMilliseconds}ms");
@@ -35,7 +37,8 @@ sealed partial class MainWindow {
   Log($"25 next total={steps.Sum()} median={steps.Order().ElementAt(12)} p95={steps.Order().ElementAt(23)} ms");
   for(int i=0;i<35;i++)Go(1);
   await WaitFor(()=>picture.Source!=null);
-  Log($"after burst position={s.Position} peak={Process.GetCurrentProcess().PeakWorkingSet64/1048576} MiB");
+  if(displayed.GetValueOrDefault(picture)!=s.Current.Key||pool.Cancelled==0)throw new Exception("stale frame or no cancellation");
+  Log($"after burst position={s.Position} cancelled={pool.Cancelled} peak={Process.GetCurrentProcess().PeakWorkingSet64/1048576} MiB");
   var before=clock.ElapsedMilliseconds;Zoom(1);await WaitFor(()=>originals.ContainsKey(picture));
   Log($"zoom={clock.ElapsedMilliseconds-before}ms width={picture.Width} peak={Process.GetCurrentProcess().PeakWorkingSet64/1048576} MiB");
   Zoom(0);await WaitFor(()=>picture.Source!=null);await Snap("browse");
@@ -51,17 +54,29 @@ sealed partial class MainWindow {
   if(!InSeries)throw new Exception("No sets");
   await WaitFor(()=>gallery.Content!=null);
   Log($"similar={clock.ElapsedMilliseconds-before} ms grouped={s.Visible.Count} sets={matches.Groups.Count} fingerprints={matches.Decoded} comparisons={matches.Compared} skipped={matches.Skipped}");
+  if(Environment.GetEnvironmentVariable("FRAMINTLY_PIXEL_CHECK")=="1"){
+   foreach(int mode in new[]{0,2}){
+    var variant=await Task.Run(()=>Similarity.Find(s.Album.Pics,CancellationToken.None,(_,_)=>{},mode));
+    var shots=variant.Groups.SelectMany(g=>g).ToArray();
+    if(shots.Distinct().Count()!=shots.Length)throw new Exception("duplicate group member");
+    Log($"precision={mode} grouped={shots.Length} sets={variant.Groups.Count}");
+   }
+  }
   if(s.Visible.Distinct().Count()!=s.Visible.Count||matches.Groups.Any(g=>g.Length<2)||s.Album.Pics.Any(p=>p.Mark!=0))throw new Exception("group integrity");
   File.WriteAllLines(Path.Combine(output,"sets.csv"),matches.Groups.Select(g=>string.Join(",",g.Select(p=>p.Name))));
   s.Position=0;Render();await Task.Delay(450);await Snap("sets");
   GridMode();Compare();await WaitFor(()=>picture.Source!=null&&reference.Source!=null);
   if(!matches.Groups[0].Contains(pin)||!matches.Groups[0].Contains(s.Current)||s.Current==pin)throw new Exception("wrong compare");
-  await Snap("duo");var prior=pin;Swap();if(s.Current!=prior)throw new Exception("swap");Swap();
+  await Snap("duo");
+  ToggleLens();PointLens(picture,new Point(picture.Width*.5,picture.Height*.5));await WaitFor(()=>originals.Count==2);
+  await Snap("loupe");ToggleLens();var prior=pin;Swap();if(s.Current!=prior)throw new Exception("swap");Swap();
   SeriesStep(1);
   if(SeriesIndex!=1||pin!=null)throw new Exception("set step");
   Mark(1);Undo();
   if(!InSeries||s.Album.Pics.Any(p=>p.Mark!=0))throw new Exception("set undo");
   ExitSeries();if(s.Visible.Count!=s.Album.Pics.Count)throw new Exception("exit");
+  Overview();Selection(0,KeyModifiers.Control);Selection(2,KeyModifiers.Shift);Mark(1);s.Position=0;Render();
+  await Snap("overview");Undo();Overview();
   Width=1000;Height=640;await Snap("compact");
   if(Environment.GetEnvironmentVariable("FRAMINTLY_LONG_CHECK")=="1"){
    var run=clock.ElapsedMilliseconds;

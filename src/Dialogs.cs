@@ -64,12 +64,31 @@ sealed partial class MainWindow {
   var language=Add(languageRow,Select(238));
   language.ItemsSource=new[]{English?"System default":"跟随系统","简体中文","English"};
   language.SelectedIndex=Math.Max(0,Array.IndexOf(global::Language.Choices,cfg.UiLanguage));
+  var palette=cfg.Palette.ToArray();
+  var sensitivity=cfg.Precision;
+  var speed=cfg.Performance;
+  void Options(string label,string[] choices,int current,Action<int> change){
+   var line=Add(panel,Row(6));Add(line,Txt(label,13,Ink)).Width=136;
+   var keys=new List<Button>();
+   void Highlight(){for(int i=0;i<keys.Count;i++){keys[i].Background=i==current?Mint:ControlBg;keys[i].Foreground=i==current?Dark:Ink;}}
+   for(int i=0;i<choices.Length;i++){
+    int n=i;
+    var b=Add(line,Btn(choices[n],()=>{current=n;change(n);Highlight();}));b.Padding=new Thickness(12,6);keys.Add(b);
+   }
+   Highlight();
+  }
+  Options(English?"Similar shots":"相似识别精度",English?new[]{"Strict","Standard","Loose"}:new[]{"严格","标准","宽松"},sensitivity,i=>sensitivity=i);
+  var profiles=English?new[]{"Auto","Eco","Balanced","High"}:new[]{"自动","节能","均衡","高性能"};
+  profiles[0]+=" · "+profiles[Budget.Automatic];
+  Options(English?"Performance":"性能模式",profiles,speed,i=>speed=i);
+  Note(English?"Click a number to change its color. Performance controls decode workers, cache and directional preload.":"点击分类数字切换颜色。性能模式控制并发解码、缓存和预加载范围。");
   Note(L("分类与拍摄参数"),Ink);
   Note(L("数字键对应的文件夹名称   ·   更名会应用到尚未整理的标记"));
   var names=Add(panel,new UniformGrid{Columns=3});
   var fields=cfg.Groups.Select((name,i)=>{
    var cell=Add(names,new DockPanel{Margin=new Thickness(4)});
-   Docked(cell,Txt(H(i+13)+"   ",14,Tone(i+1)),Dock.Left);
+   var swatch=Docked(cell,Btn(H(i+13),()=>{}),Dock.Left);swatch.Width=35;swatch.Foreground=C(colors[palette[i]]);swatch.Padding=new Thickness(2);swatch.Margin=new Thickness(0,0,4,0);
+   swatch.Click+=(_,_)=>{palette[i]=(palette[i]+1)%colors.Length;swatch.Foreground=C(colors[palette[i]]);};
    return Add(cell,new TextBox{Text=name,MaxLength=60});
   }).ToArray();
   string[] FolderNames(){
@@ -87,12 +106,16 @@ sealed partial class MainWindow {
   var chosen=Shot.Labels.Select((t,i)=>Add(checks,new CheckBox{Content=t,IsChecked=(cfg.Fields&(1<<i))!=0})).ToArray();
   var warning=Note("",Tone(-1));
   Accept(L("保存设置"),()=>{
+   var oldPalette=cfg.Palette;int oldSpeed=cfg.Performance,oldPrecision=cfg.Precision;
    var old=cfg.Groups;var oldLanguage=cfg.UiLanguage;var oldMove=cfg.Move;var oldFields=cfg.Fields;
    try{
     cfg.Groups=FolderNames();cfg.Validate();
+    cfg.Palette=palette;cfg.Performance=speed;cfg.Precision=sensitivity;
     cfg.Move=move.IsChecked==true;cfg.Fields=chosen.Select((item,i)=>item.IsChecked==true?1<<i:0).Sum();
-    cfg.UiLanguage=global::Language.Choices[language.SelectedIndex];s.WriteSettings();global::Language.Apply(cfg.UiLanguage);Dismiss();Setup();Render();
-   }catch(Exception e){cfg.Groups=old;cfg.UiLanguage=oldLanguage;cfg.Move=oldMove;cfg.Fields=oldFields;warning.Text=e.Message;}
+    cfg.UiLanguage=global::Language.Choices[language.SelectedIndex];s.WriteSettings();global::Language.Apply(cfg.UiLanguage);Dismiss();
+    if(oldPrecision!=sensitivity){if(InSeries){s.SetFilter(0,s.Current);pin=null;}matches=null;indexed=null;ClearSelection();}
+    Setup();Render();
+   }catch(Exception e){cfg.Palette=oldPalette;cfg.Performance=oldSpeed;cfg.Precision=oldPrecision;cfg.Groups=old;cfg.UiLanguage=oldLanguage;cfg.Move=oldMove;cfg.Fields=oldFields;warning.Text=e.Message;}
   });
  }
  void Bindings(){
@@ -113,6 +136,7 @@ sealed partial class MainWindow {
    }));b.Margin=new Thickness(3);b.HorizontalAlignment=HorizontalAlignment.Stretch;controls.Add(b);
   }
   Refresh();Note(L("固定键     ↑ 上一张     ↓ 下一张     ← 缩小     → 放大     PgUp / PgDn 翻页     Esc 返回"));
+  Note(English?"Ctrl ↓   Next unmarked    ·    Ctrl + A   Select all in grid":"Ctrl ↓   下一张未标记    ·    Ctrl + A   网格全选");
   Note(English?"Tab   Swap comparison sides       Shift ↑ ↓   Change similar set":"Tab   交换对比照片       Shift ↑ ↓   切换相似组");
   var flip=Add(panel,new CheckBox{Content=L("普通滚轮翻片（Ctrl + 滚轮始终缩放）"),IsChecked=cfg.WheelFlip});
   var mousePanel=Add(panel,Row(9));
@@ -169,6 +193,7 @@ sealed partial class MainWindow {
   Note(cfg.J==cfg.R?L("原目录    ")+cfg.J:"JPG    "+cfg.J+"\nRAW   "+cfg.R);
   Note(loose?L("所选 RAW 将移入原目录的 dustbin。"):(English?$"Unmarked photos and their RAW files stay in place ({s.Album.Pics.Count-chosen.Count}). Click a category to see file pairs.":$"未标记的 {s.Album.Pics.Count-chosen.Count} 张照片与 RAW 留在原处。点击分类可查看配对文件名。"));
   var move=Add(panel,new CheckBox{Content=L("移动入选照片和 RAW（取消勾选改为复制）"),IsChecked=cfg.Move,IsVisible=chosen.Any(p=>p.Mark>0)});
+  var extras=Add(panel,new CheckBox{Content=English?"Include matching XMP, MOV, MP4, WAV and THM files":"一并处理同名的 XMP、MOV、MP4、WAV 和 THM 文件",IsVisible=!loose,IsChecked=false});
   Add(panel,TableRow(new[]{L("分类"),L("照片组"),"JPG","RAW",L("操作"),L("目标文件夹")}));
   var table=Add(panel,Stack(3));var summary=Note("",Mint);
   Plan plan=null;
@@ -176,14 +201,14 @@ sealed partial class MainWindow {
    Dismiss();_=Run(async()=>{
     Lock(L("正在校验源文件…"));
     try{
-     await s.Execute(plan,chosen,loose,n=>{if(n%10==1)Dispatcher.UIThread.Post(()=>Say((English?$"Organizing   {n} / {plan.Ops.Count}":$"正在整理   {n} / {plan.Ops.Count}")));});
+     await Transfer(plan.Ops.Count,(control,progress)=>s.Execute(plan,chosen,loose,progress,control));
      pin=null;grid=false;Setup();Render();Say(L("已整理 ")+plan.Ops.Count+L(" 个文件。可通过「合并与恢复」撤销。"));
     }finally{Unlock();}
    });
   });
   void Refresh(){
    table.Children.Clear();
-   plan=Plan.Make(chosen,new Prefs{Groups=cfg.Groups,Move=move.IsChecked==true});
+   plan=Plan.Make(chosen,new Prefs{Groups=cfg.Groups,Move=move.IsChecked==true},extras.IsChecked==true);
    var ids=plan.Ops.ToDictionary(o=>o.From);
    foreach(var g in chosen.Where(x=>ids.ContainsKey(x.J??x.R)).GroupBy(x=>x.Mark).OrderBy(g=>g.Key<0?10:g.Key)){
     var first=g.First();var op=ids[first.J??first.R];
@@ -199,9 +224,15 @@ sealed partial class MainWindow {
    if(plan.Errors.Count>0)Add(table,new ListBox{ItemsSource=plan.Errors,MaxHeight=120,Foreground=Tone(-1)});
    int n=plan.Ops.Count,m=plan.Ops.Count(x=>x.Move);
    summary.Text=(English?$"Files {n}     Copy {n-m}     Move {m}     Extra space {plan.Bytes/1048576.0:0.0} MB     Skipped sets {plan.Errors.Count}":$"共 {n} 个文件     复制 {n-m}     移动 {m}     新增占用 {plan.Bytes/1048576.0:0.0} MB     跳过 {plan.Errors.Count} 组");
+   var linked=plan.Ops.Where(o=>o.Extra).ToArray();
+   if(linked.Length>0){
+    Add(table,Txt((English?"Companion files   ":"关联文件   ")+linked.Length,13,Mint));
+    Add(table,new ListBox{ItemsSource=linked.Select(o=>Path.GetFileName(o.From)+"  →  "+Path.GetFileName(Path.GetDirectoryName(o.To))).ToArray(),MaxHeight=100});
+   }
    ok.IsEnabled=n>0;
+   try{plan.CheckSpace();}catch(Exception e){ok.IsEnabled=false;Add(table,Txt(e.Message,13,Tone(-1)));}
   }
-  move.IsCheckedChanged+=(_,_)=>Refresh();Refresh();await Task.CompletedTask;
+  extras.IsCheckedChanged+=(_,_)=>Refresh();move.IsCheckedChanged+=(_,_)=>Refresh();Refresh();await Task.CompletedTask;
  }
  void Restore(){
   Modal(L("恢复最近一次整理"),550);Note(L("移动项会返回原位置。复制项会先核对原件和副本，再移除本次生成的副本。遇到文件变化会停止。"),Ink);
