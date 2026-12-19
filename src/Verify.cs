@@ -40,6 +40,11 @@ sealed partial class MainWindow{
   Test(s.Album.Loose.Count==1&&s.Album.Pics.All(p=>p.R!=null),"split pair and orphan");
   Test(cfg.Auto&&cfg.Move,"auto advance and move defaults");
   await Capture("window");Test(values[5].Text=="ISO 200"&&values[7].Text.StartsWith("2023-09-17"),"ISO & date");
+  var firstView=picture.Source;
+  KeyPress(Key.Down);await Wait(()=>displayed.GetValueOrDefault(picture)==s.Current.Key);
+  KeyPress(Key.Up);
+  Test(picture.Source==firstView&&displayed.GetValueOrDefault(picture)==s.Current.Key,"rapid backtrack reuses the bound preview without a blank frame");
+  Render();Test(picture.Source==firstView,"refresh keeps the same image");
   Test(values[1].Text.Contains("600")&&values[4].Text=="1/80 s","lens and shutter");
   Test(strip.Children.Count==3,"filmstrip");
   Test(!s.NeedsConfirmation&&RequestExit(),"unmarked album exits without prompt");
@@ -70,6 +75,10 @@ sealed partial class MainWindow{
   KeyPress(Key.Up);await Wait(()=>picture.Source!=null);Test(s.Position==0,"previous");
   KeyPress(Key.Space);await Wait(()=>originals.ContainsKey(picture));
   Test(zoom==1&&Math.Abs(picture.Width*RenderScaling-1912)<1,"100 percent zoom");
+  var detailView=picture.Source;KeyPress(Key.Q);
+  Test(zoom==0&&picture.Source!=null,"zoom to fit does not blank the photo");
+  KeyPress(Key.Space);
+  Test(picture.Source==detailView&&originals.GetValueOrDefault(picture)==s.Current.Key,"second zoom reuses the same full-resolution bitmap immediately");
   KeyPress(Key.Right);Test(zoom>1,"zoom in");KeyPress(Key.Left);Test(Math.Abs(zoom-1)<.001,"zoom out");
   var x=Canvas.GetLeft(picture);Pan(right,picture,35,10);Test(Math.Abs(Canvas.GetLeft(picture)-x-35)<1,"pan");
   KeyPress(Key.Q);KeyPress(Key.C);await Wait(()=>reference.Source!=null);Test(pin!=null&&s.Position==1,"compare");if(!OperatingSystem.IsWindows()){
@@ -281,6 +290,28 @@ sealed partial class MainWindow{
    SeedImage("OTHER_012",SkiaSharp.SKColors.Red);
    File.WriteAllBytes(Path.Combine(burst,"CAM_012.jpg"),new byte[]{255,216,255,225,0,40,0,1});
    var pics=Album.Scan(burst,burst).Pics;
+   {
+    var memory=new FramePool();memory.Configure(3);
+    var largeArea=new PixelSize(2400,2160);
+    memory.Keep(2560,pics[0],null,new[]{orig},largeArea);
+    var reading=memory.Get(orig,2560,CancellationToken.None,true);
+    memory.Keep(2560,orig,null,Array.Empty<Photo>(),largeArea);
+    var promoted=memory.Get(orig,2560,CancellationToken.None);
+    var sharp=await promoted;
+    Test(sharp!=null&&ReferenceEquals(sharp,await reading)&&memory.Cancelled==0,"promote a prefetch without restarting it");
+    Test(sharp.Image.PixelSize.Width==1912&&sharp.Fits(2560,largeArea),"large view gets native detail on first paint");
+    memory.Keep(1600,orig,null,Array.Empty<Photo>(),new PixelSize(960,540));
+    Test(ReferenceEquals(sharp,await memory.Get(orig,1600,CancellationToken.None)),"smaller view reuses the sharper cached frame");
+    var originalFromFit=await memory.Get(orig,0,CancellationToken.None);
+    Test(ReferenceEquals(originalFromFit,sharp),"native preview doubles as the original");
+    var obsolete=memory.Get(del,1600,CancellationToken.None,true);
+    bool finished=obsolete.IsCompleted;
+    memory.Keep(1600,orig,null,Array.Empty<Photo>());
+    Test(finished||await obsolete==null&&memory.Cancelled==1,"obsolete prefetch cancelled or completed before navigation");
+    Test(await memory.Get(del,1600,CancellationToken.None)!=null,"cancelled frame can be requested again");
+    var revised=new Photo{J=orig.J,Key=orig.Key+"|changed"};
+    Test(!ReferenceEquals(sharp,await memory.Get(revised,1600,CancellationToken.None)),"changed photo identity cannot reuse the old preview");
+   }
    var found=await Task.Run(()=>Similarity.Find(pics,CancellationToken.None,(_,_)=>{}));
    Test(found.Groups.Count==1&&found.Groups[0].Select(p=>p.Name).SequenceEqual(new[]{"CAM_009.jpg","CAM_011.jpg"}),"dHash and color reject unrelated adjacent image");
    Test(found.Skipped==1&&found.Decoded==4,"corrupt image skipped and different prefix excluded");

@@ -5,7 +5,7 @@ using Avalonia.Media.Imaging;
 sealed partial class MainWindow {
  CancellationTokenSource decode=new();
  int direction=1,lastPos;
- bool rapid,overview,batchMode,loupe;
+ bool rapid,overview,batchMode,loupe,usedZoom;
  long lastStep;
  readonly HashSet<Photo> selected=new();
  Photo anchor;
@@ -15,40 +15,77 @@ sealed partial class MainWindow {
  readonly StackPanel workspace=Row(4);
  readonly TextBlock dragText=Txt("",13,Dark);
  Border dragHint;
- int PreviewSize=>Math.Min(1600,pool.Profile.Edge);
- async Task Refine(int v){
-  if(pool.Profile.Edge<=PreviewSize||pin!=null||zoom!=0||grid)return;
-  var token=decode.Token;
-  try{
-   await Task.Delay(390,token);
-   if(v!=epoch||picture.Tag is not Frame preview||Math.Max(picture.Width,picture.Height)*RenderScaling<1750)return;
-   if(Math.Max(preview.Width,preview.Height)<=PreviewSize)return;
-   var frame=await pool.Get(s.Current,pool.Profile.Edge,token);
-   if(v!=epoch||frame==null||!ReferenceEquals(picture.Tag,preview))return;
-   picture.Tag=frame;picture.Source=frame.Image;
-  }catch(Exception e)when(e is OperationCanceledException or IOException or InvalidDataException or UnauthorizedAccessException){}
+ // Pick the display tier before decoding. Do not show a low tier and replace
+ // it on a timer. Only an actual change in pane size can require a larger tier.
+ int requestedSize;
+ PixelSize PreviewArea{
+  get{
+   var bounds=right.Bounds.Width>0?right.Bounds:stage.Bounds;
+   return PixelSize.FromSize(bounds.Size,RenderScaling);
+  }
+ }
+ bool NeedsLargerPreview(){
+  if(grid||zoom!=0||s.Current==null||requestedSize==0)return false;
+  var area=PreviewArea;
+  if(area.Width<=pool.Viewport.Width&&area.Height<=pool.Viewport.Height)return false;
+  return picture.Tag is not Frame active||!active.Fits(requestedSize,area)||
+   pin!=null&&(reference.Tag is not Frame still||!still.Fits(requestedSize,area));
+ }
+ void PaneResized(){
+  Fit();
+  if(!NeedsLargerPreview())return;
+  int v=epoch;
+  var area=PreviewArea;
+  DispatcherTimer.RunOnce(()=>{
+   if(v==epoch&&area==PreviewArea&&NeedsLargerPreview())ShowFrames(v);
+  },TimeSpan.FromMilliseconds(90));
  }
  void InvalidateFrames(){
   var old=decode;decode=new();old.Cancel();old.Dispose();
   long now=Environment.TickCount64;
   if(lastPos!=s.Position){
-   direction=Math.Sign(s.Position-lastPos);rapid=now-lastStep<30;lastStep=now;lastPos=s.Position;
+   direction=Math.Sign(s.Position-lastPos);rapid=now-lastStep<40;lastStep=now;lastPos=s.Position;
   }else rapid=false;
   HideLens();
  }
- async Task Warm(int v){
-  var token=decode.Token;
-  try{
-   await Task.Delay(rapid?115:40,token);
-   if(v!=epoch||zoom!=0||grid)return;
+ void ShowFrames(int v){
+  int size=requestedSize=zoom==0?pool.Profile.Edge:0;
+  var neighbors=new List<Photo>();
+  if(size>0){
    int count=pool.Profile.Ahead;
    for(int j=1;j<=count;j++){
     int delta=count>1&&j==count?-direction:j*direction;
     int i=s.Position+delta;
-    if(i>=0&&i<s.Visible.Count)await pool.Get(s.Visible[i],PreviewSize,token);
-    if(token.IsCancellationRequested)return;
+    if(i>=0&&i<s.Visible.Count&&s.Visible[i]!=pin)neighbors.Add(s.Visible[i]);
    }
-  }catch(Exception e)when(e is OperationCanceledException or IOException or InvalidDataException or UnauthorizedAccessException){}
+  }
+  pool.Keep(size,s.Current,pin,neighbors,PreviewArea);
+  _=Paint(picture,s.Current,size,v);
+  if(pin!=null)_=Paint(reference,pin,size,v);
+  if(neighbors.Count>0)_=Warm(neighbors,size,decode.Token);
+  if(size>0&&pin==null&&usedZoom&&pool.Profile.Workers>=4)_=PrimeZoom(s.Current,decode.Token);
+ }
+ async Task PrimeZoom(Photo photo,CancellationToken token){
+  try{
+   await Task.Delay(500,token);
+   if(!busy&&overlay==null&&exitLayer==null&&!token.IsCancellationRequested&&displayed.GetValueOrDefault(picture)==photo.Key&&picture.Tag is Frame preview)
+    await pool.Prime(photo,preview,token);
+  }catch(Exception){/* A failed speculative decode must not disturb the preview. */}
+ }
+ async Task Warm(List<Photo> neighbors,int size,CancellationToken token){
+  async Task Preload(Photo photo){
+   try{await pool.Get(photo,size,token,true);}
+   catch(Exception){/* Report unreadable photos only when the user opens them. */}
+  }
+  try{
+   // Coalesce repeat events without delaying a request for the displayed photo.
+   if(rapid)await Task.Delay(12,token);
+   int parallel=Math.Max(1,pool.Profile.Workers-1);
+   foreach(var batch in neighbors.Chunk(parallel)){
+    if(token.IsCancellationRequested||size!=requestedSize)return;
+    await Task.WhenAll(batch.Select(Preload));
+   }
+  }catch(OperationCanceledException){}
  }
  static string SelectionHint(string text)=>OperatingSystem.IsMacOS()?text.Replace("Ctrl","⌘"):text;
  void Skip(){

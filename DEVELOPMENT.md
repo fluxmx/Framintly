@@ -12,6 +12,8 @@ Run the published Windows executable with `--bench <absolute-output-directory> <
 
 The timer starts before the folder scan, after application startup. Timings measure frame availability in the app. Set FRAMINTLY_LONG_CHECK=1 for a full sweep with up to two logical processors and the Eco profile. FRAMINTLY_PIXEL_CHECK=1 also runs the strict and loose similarity profiles and compares the rotated 61st original to decoded pixels after the measured run. Disk cache, camera previews, monitor scaling and hardware affect results.
 
+Set FRAMINTLY_CACHE_CHECK=1 for a separate run that times 24 paced forward steps, 24 immediate backtracks, repeat zoom, and a simulated 2400 × 2160 pane. Synchronous hits count frames bound before navigation returns. Timings do not include monitor refresh. The check fails if a static preview is replaced or a cached original is decoded again.
+
 Windows single-file publishing uses partial trimming. The XML models for preferences, progress and undo history are preserved in src/preserve.xml. Keep this list updated when adding any serialization model. Run both languages and verify undo, rollback, settings and progress on the published executable. For a control build without trimming, pass -p:PublishTrimmed=false to dotnet publish.
 
 ## macOS 15+ on Apple Silicon

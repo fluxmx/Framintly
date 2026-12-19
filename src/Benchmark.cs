@@ -20,14 +20,63 @@ sealed partial class MainWindow {
    using var bmp=new RenderTargetBitmap(new PixelSize((int)Bounds.Width,(int)Bounds.Height),new Vector(96,96));
    bmp.Render(this);bmp.Save(Path.Combine(output,title+".png"));
   }
+  if(Environment.GetEnvironmentVariable("FRAMINTLY_LONG_CHECK")=="1")cfg.Performance=1;
   await Open(source,source);
-  if(Environment.GetEnvironmentVariable("FRAMINTLY_LONG_CHECK")=="1")pool.Configure(1);
   Log($"profile {pool.Profile}");
   var scan=clock.ElapsedMilliseconds;
   await WaitFor(()=>picture.Source!=null);
   Log($"pairs={s.Album.Pics.Count(p=>p.R!=null)} of {s.Visible.Count} scan={scan} first={clock.ElapsedMilliseconds}ms");
   await WaitFor(()=>strip.GetVisualDescendants().OfType<Image>().Count(i=>i.Source!=null)==stripSlots&&stripSlots>0);
   Log($"strip={clock.ElapsedMilliseconds}ms");
+  Log($"pane={right.Bounds.Size*RenderScaling} fit={picture.Width*RenderScaling:0}x{picture.Height*RenderScaling:0} preview={((Frame)picture.Tag).Image.PixelSize}");
+  if(Environment.GetEnvironmentVariable("FRAMINTLY_CACHE_CHECK")=="1"){
+   // Time until the requested frame is bound, including the UI work done by Go.
+   bool Current()=>displayed.GetValueOrDefault(picture)==s.Current.Key;
+   bool Original()=>originals.GetValueOrDefault(picture)==s.Current.Key;
+   int Edge()=>Math.Max(((Frame)picture.Tag).Image.PixelSize.Width,((Frame)picture.Tag).Image.PixelSize.Height);
+   async Task Measure(string label,int delta,int count,int settle){
+    var times=new List<long>();int immediate=0;
+    for(int i=0;i<count;i++){
+     if(settle>0)await Task.Delay(settle);
+     long start=clock.ElapsedMilliseconds;Go(delta);
+     if(Current())immediate++;
+     await WaitFor(Current);
+     times.Add(clock.ElapsedMilliseconds-start);
+    }
+    times.Sort();
+    Log($"{label}: bound synchronously {immediate}/{count}, median {times[count/2]} ms, p95 {times[(int)Math.Ceiling(count*.95)-1]} ms, total {times.Sum()} ms");
+   }
+   await Measure("paced forward",1,24,160);
+   Log($"fwd end: pane={right.Bounds.Size*RenderScaling}, fit={picture.Width*RenderScaling:0}x{picture.Height*RenderScaling:0} edge={Edge()}, cached={pool.Bytes/1048576} MiB");
+   await Measure("backtrack",-1,24,0);
+   s.Position=60;Render();await WaitFor(Current);
+   object original=null;
+   for(int i=1;i<=2;i++){
+    long start=clock.ElapsedMilliseconds;Zoom(1);await WaitFor(Original);
+    Log($"zoom {i}: {clock.ElapsedMilliseconds-start} ms");
+    if(i==1)original=picture.Tag;
+    else if(((Frame)original).Cached&&!ReferenceEquals(original,picture.Tag))throw new Exception("cached original decoded again");
+    Zoom(0);await WaitFor(Current);
+   }
+   // Simulate a large display even with a small or headless desktop.
+   right.Width=2400/RenderScaling;right.Height=2160/RenderScaling;
+   UpdateLayout();await Task.Delay(400);
+   for(int i=0;i<2;i++){
+    s.Position=42;var start=clock.ElapsedMilliseconds;Render();await WaitFor(Current);
+    int edge=Edge();var first=clock.ElapsedMilliseconds-start;var initial=picture.Tag;
+    await Task.Delay(1250);
+    Log($"large {i+1}: pane={right.Bounds.Size*RenderScaling}, first={first} ms edge={edge}, final={Edge()}, replaced={!ReferenceEquals(initial,picture.Tag)}");
+    if(!ReferenceEquals(initial,picture.Tag))throw new Exception("preview changed without user input");
+    if(i==1){
+     start=clock.ElapsedMilliseconds;Zoom(1);await WaitFor(Original);
+     Log($"zoom after pause: {clock.ElapsedMilliseconds-start} ms");
+     Zoom(0);await WaitFor(Current);
+    }
+    Go(1);await WaitFor(Current);
+   }
+   Log($"cached={pool.Bytes/1048576} MiB peak={Process.GetCurrentProcess().PeakWorkingSet64/1048576} MiB");
+   Log("OK");return;
+  }
   var steps=new List<long>();
   for(int i=0;i<25;i++){
    long start=clock.ElapsedMilliseconds;Go(1);

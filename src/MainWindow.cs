@@ -297,6 +297,7 @@ sealed partial class MainWindow:Window{
    (picture.Tag,reference.Tag)=(reference.Tag,picture.Tag);
    (picture.Source,reference.Source)=(reference.Source,picture.Source);
    (originals[picture],originals[reference])=(originals[reference],originals[picture]);
+   (displayed[picture],displayed[reference])=(displayed[reference],displayed[picture]);
   }
   Render();
  }
@@ -381,18 +382,20 @@ sealed partial class MainWindow:Window{
   Tip(file,file.Text);
   welcome.IsVisible=p==null;
   welcomeTitle.Text=s.Opened?L("当前范围没有照片"):L("从一组照片开始");
+  bool layoutChanged=!view.IsVisible||left.IsVisible!=(pin!=null);
   thumbPane.IsVisible=p!=null&&!grid&&!fullscreen;
   dataLine.IsVisible=p!=null&&!grid;gallery.IsVisible=p!=null&&grid;view.IsVisible=p!=null&&!grid;
   ResetStrip();gallery.Content=null;WorkspaceState();
-  if(p==null||grid){Release(picture);Release(reference);}
+  if(p==null||grid){pool.Keep(0,null,null,Array.Empty<Photo>());Release(picture);Release(reference);}
   if(p==null)return;
   if(grid){if(overview)DisplayOverview(v);else if(InSeries)SetGrid(v);else _=ShowGrid(v);return;}
   left.Margin=new Thickness(0,0,pin==null?0:4,0);
   left.IsVisible=pin!=null;view.ColumnDefinitions=new ColumnDefinitions(pin!=null?"*,*":"0,*");Grid.SetColumn(right,1);
   if(pin==null)Release(reference);
-  if(pin!=null)_=Paint(reference,pin,zoom==0?PreviewSize:0,v);
-  _=Paint(picture,p,zoom==0?PreviewSize:0,v);
-  SizeStrip();_=Refine(v);
+  // The welcome screen and the date grid have no filmstrip or split panes.
+  if(layoutChanged)UpdateLayout();
+  ShowFrames(v);
+  SizeStrip();
  }
  Button Tile(int i,int v,bool large){
   var x=s.Visible[i];var b=Btn("",()=>{if(v==epoch)OpenTile(i);});
@@ -418,44 +421,44 @@ sealed partial class MainWindow:Window{
  readonly Dictionary<Image,string> originals=new(),displayed=new();
  void Release(Image img){
   var last=img.Tag as Frame;
-  img.Source=null;img.Tag=null;displayed.Remove(img);
-  if(originals.Remove(img))last?.Image.Dispose();
+  img.Source=null;img.Tag=null;displayed.Remove(img);originals.Remove(img);
+  pool.Retire(last);
  }
  async Task Paint(Image img,Photo p,int size,int v,CancellationToken? stripToken=null){
+  var token=stripToken??decode.Token;
+  bool main=img==picture||img==reference;
+  bool same=main&&displayed.GetValueOrDefault(img)==p.Key;
   try{
-   var token=stripToken??decode.Token;
-   var progressive=size==0&&displayed.GetValueOrDefault(img)==p.Key&&!originals.ContainsKey(img);
-   if(img==picture&&!progressive){foreach(var cell in values.Values)cell.Text="—";}
+   var last=img.Tag as Frame;
    Frame frame;
-   if(size==0&&originals.GetValueOrDefault(img)==p.Key)frame=(Frame)img.Tag;
-   else{
-    if(!progressive)Release(img);
-    if(size==0){
-     await Task.Delay(45,token);
-     if(epoch!=v)return;
-     frame=await pool.Full(p,token);
-     if(frame==null)return;
-     if(epoch!=v){frame.Image.Dispose();return;}
-     originals[img]=p.Key;
-    }else{
-     if(rapid&&size>360)await Task.Delay(17,token);
-     frame=await pool.Get(p,size,token);
-     if(epoch!=v||token.IsCancellationRequested||frame==null)return;
+   if(same&&last?.Fits(size,pool.Viewport)==true&&(size==0||last.Limit!=0)){
+    frame=last;
+   }else{
+    // Bind hits in this UI turn, even while holding down an arrow key.
+    var load=pool.Get(p,size,token);
+    if(main&&!same&&!load.IsCompletedSuccessfully){
+     Release(img);
+     last=null;
+     if(img==picture)foreach(var cell in values.Values)cell.Text="—";
     }
+    frame=await load;
+    if(epoch!=v||token.IsCancellationRequested||frame==null)return;
+    if(main&&size>0&&size!=requestedSize)return;
    }
    img.Tag=frame;img.Source=frame.Image;
-   if(img==picture||img==reference){
+   if(main){
+    if(last!=frame)pool.Retire(last);
     displayed[img]=p.Key;
+    if(frame.Limit==0)originals[img]=p.Key;else originals.Remove(img);
     if(img==picture)foreach(var (id,cell) in values){
      var val=frame.Info.Data[id];cell.Text=string.IsNullOrWhiteSpace(val)?"—":Metadata(id,val);
      Tip(cell,Shot.Labels[id]+"   "+cell.Text);
     }
     Fit();
-    if(img==picture&&size>0&&zoom==0)_=Warm(v);
    }
   }catch(OperationCanceledException){}catch(Exception ex){
-   if(v!=epoch)return;
-   if(img==picture||img==reference)Say(L("读取失败   ")+ex.Message);
+   if(v!=epoch||token.IsCancellationRequested)return;
+   if(main)Say(L("读取失败   ")+ex.Message);
    else if(img.Parent is Grid frame)Add(frame,Txt(English?"Unreadable":"无法读取",11,Tone(-1))).HorizontalAlignment=HorizontalAlignment.Center;
   }
  }
@@ -502,7 +505,7 @@ readonly Dictionary<string,string> days=new();
  string scaleStamp="";
  void BindPane(Canvas pane,Image img){
   IPointer heldPointer=null;Point last=default;
-  pane.SizeChanged+=(_,_)=>Fit();
+  pane.SizeChanged+=(_,_)=>PaneResized();
   pane.PointerPressed+=(_,e)=>{
    var q=e.GetCurrentPoint(pane);last=q.Position;
    int which=q.Properties.IsXButton1Pressed?0:q.Properties.IsXButton2Pressed?1:q.Properties.IsMiddleButtonPressed?2:-1;
@@ -545,6 +548,7 @@ readonly Dictionary<string,string> days=new();
  }
  void Zoom(double next){
   if(grid||s.Current==null)return;
+  if(next>0)usedZoom=true;
   bool reload=(zoom==0)!=(next==0);zoom=next;
   if(zoom==0)cx=cy=.5;
   Fit();if(reload)Render();

@@ -26,7 +26,7 @@ sealed partial class MainWindow {
  void StyleStudio(){
   BuildRail();ToolIcons();StudioWelcome();
   leaveCategory.Click+=(_,_)=>LeaveCategory();
-  pool.OnScreen=f=>ReferenceEquals(picture.Tag,f)||ReferenceEquals(reference.Tag,f);
+  pool.OnScreen=f=>ReferenceEquals(picture.Tag,f)||ReferenceEquals(reference.Tag,f)||magnified.Any(i=>ReferenceEquals(i.Source,f.Image));
   progress.FontWeight=FontWeight.SemiBold;categoryTitle.Foreground=Dim;categoryTitle.FontSize=12;
   file.FontWeight=FontWeight.SemiBold;
   foreach(string key in new[]{"loose","grid","full","keys","settings","restore","compare"}){

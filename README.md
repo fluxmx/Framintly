@@ -27,7 +27,7 @@ These paths are relative to the project folder after building. The source checko
 
 **RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images.
 
-## Review workspace (0.1.9 preview)
+## Review workspace (0.1.10 preview)
 
 Click the **eye and count** beside a category or Reject to browse just those shots without changing marks. Use **Back** or click the same eye to return. The category name itself applies the mark. The thumbnail strip fits more photos in taller windows. Scroll or drag the strip independently of the main image. On Windows, drag an edge or corner to resize the window.
 
@@ -39,7 +39,9 @@ For the selection and skip commands below, use ⌘ on a Mac in place of Ctrl.
 - **Bursts** opens the similar sets described below. Select **Compare** and enable **Loupe**. Point at either photo to inspect both at the same relative coordinates. Allow both originals to load. Check alignment yourself if the framing changed.
 - **Overview** groups photos by category. Drag photos onto a category to reassign them. In a grid, click **Select**, Ctrl-click to toggle, Shift-click for a range, or press Ctrl+A for the entire view. Use 1–9, 0, R or clear on the selection. Z undoes the entire batch. Esc clears the selection. **Export** writes album paths and marks to a new CSV file. Review paths before sharing.
 
-Drag the right edge of the thumbnail strip to resize it. Click category numbers in Settings to change colors. Choose Auto, Eco, Balanced or High. Auto selects decode concurrency, cache size and preload distance from processor and memory capacity. Fast navigation cancels stale work. After a pause, preloading favors the direction of travel.
+Drag the right edge of the thumbnail strip to resize it. Click category numbers in Settings to change colors. Choose Auto, Eco, Balanced or High. Auto selects decode concurrency, cache size and preload distance from processor and memory capacity.
+
+Fit view chooses the preview resolution from the visible size of each photo. Framintly preloads nearby shots in the direction of travel. Thumbnails, previews and 100% images have separate memory limits. A recent shot can reopen immediately while cached. On High, once you have used zoom, pausing on a photo can also preload its original if space permits. Images can need decoding again after eviction or restart. No preview files are written to your photo folders.
 
 ### File safety
 
