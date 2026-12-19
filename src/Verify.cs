@@ -325,8 +325,8 @@ sealed partial class MainWindow{
    if(OperatingSystem.IsMacOS()){
     await Task.Delay(1400);await Wait(()=>WindowState==WindowState.Normal);
     Width=960;Height=590;
-    // Fit two distinct thumbnail capacities inside a 1024 x 768 runner's work area.
-    thumbPane.Width=134;
+    // Leave room for the taller CJK toolbar on a 1024 x 768 virtual desktop.
+    thumbPane.Width=130;
     await Wait(()=>Bounds.Height<=595);
    }
    Test(Budget.Detect(2,32L<<30)==1&&Budget.Detect(16,4L<<30)==1&&Budget.Detect(4,8L<<30)==2&&Budget.Detect(12,32L<<30)==3,"automatic performance budgets");
@@ -374,6 +374,11 @@ sealed partial class MainWindow{
    await Capture("strip-large");
    File.AppendAllText(Path.Combine(dir,"checks.txt"),$"Strip height {shortHeight} -> {thumbPane.Bounds.Height}, slots {small} -> {stripSlots}\n");
    Test(stripSlots>small&&strip.Children.Count==stripSlots&&strip.Children.OfType<Button>().Any(b=>b.Tag==s.Current),"resize adds previews and keeps current");
+   if(OperatingSystem.IsMacOS()){
+    int withTools=stripSlots;Fold(true);await Wait(()=>stripSlots>withTools);
+    Test(strip.Children.Count==stripSlots&&strip.Children.OfType<Button>().Any(b=>b.Tag==s.Current),"hiding tools expands the strip");
+    Fold(true);await Wait(()=>stripSlots==withTools);
+   }
    if(OperatingSystem.IsWindows()){
     Test(resizeEdges.Count==8&&resizeEdges.All(e=>e.IsVisible),"all window edges enabled");
     Maximize();await Task.Delay(450);await Capture("maximized");
