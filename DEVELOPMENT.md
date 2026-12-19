@@ -54,7 +54,7 @@ Use Ubuntu 24.04 on x64 with `squashfs-tools`, `desktop-file-utils`, `curl` and 
 
     bash linux/build.sh
     bash linux/verify.sh /usr/bin/framintly zh-CN
-    bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.10-x86_64.AppImage" en-US
+    bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.11-x86_64.AppImage" en-US
 
 The checks use tests/merge-fixtures/Samples when available and otherwise read Samples. The first verification command tests the installed DEB, so install the latest package before testing it. Both GNOME checks need a running system D-Bus. If it is absent after a fresh WSL start, use the root account in this instance to run mkdir -p /run/dbus and dbus-daemon --system --fork. Test screenshots and reports appear under tests/ubuntu-*. The runtime used for AppImage is pinned by SHA-256 in linux/build.sh.
 
@@ -64,10 +64,10 @@ Check the [license](LICENSE) and [third-party notices](licenses/THIRD-PARTY-NOTI
 
 The [Desktop release workflow](.github/workflows/release.yml) builds the source at a version tag. Before tagging a new version, update the Version element in src/PhotoSelectCross.csproj and the bilingual notes in .github/release-notes.md. Commit those changes to main and push main first.
 
-For example, for an unpublished version 0.1.10, run these commands at the intended commit.
+For example, for an unpublished version 0.1.11, run these commands at the intended commit.
 
-    git tag -a v0.1.10 -m "Framintly 0.1.10"
-    git push origin refs/tags/v0.1.10
+    git tag -a v0.1.11 -m "Framintly 0.1.11"
+    git push origin refs/tags/v0.1.11
 
 The workflow checks that the commit is on main and that the tag matches the project version. The macOS job generates synthetic test photos. Windows and Ubuntu use those fixtures to test their packages. Only the release job has write access. It uploads the four packages and SHA256SUMS.txt to a draft, downloads them again and verifies their hashes before publishing a pre-release. Use the checksum file from the release for downloads. Local builds may have different hashes.
 

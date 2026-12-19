@@ -405,6 +405,7 @@ sealed partial class MainWindow{
    Test(failed&&collisionPlan.Ops.All(o=>File.Exists(o.To))&&File.ReadAllText(item.J)=="new file","whole restore preflight before any changes");
    File.Delete(item.J);Plan.Restore(conflictLog);
    Test(File.Exists(item.R)&&File.ReadAllText(item.J)=="one","retry after conflict");
+   Test(StripCapacity(404,116)==7&&StripCapacity(563,116)==8,"small desktop gains a preview at the default strip width");
    var scrollDir=Directory.CreateDirectory(Path.Combine(dir,"scroll")).FullName;
    for(int i=0;i<32;i++)File.Copy(orig.J,Path.Combine(scrollDir,$"IMG_{i:D3}.jpg"));
    await Open(scrollDir,scrollDir);await Wait(()=>picture.Source!=null&&stripSlots>0);

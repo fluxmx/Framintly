@@ -73,7 +73,10 @@ sealed partial class MainWindow {
   if(next!=stripStart)SizeStrip(next);
  }
  static int StripCapacity(double height,double width){
-  double target=Math.Clamp((width-18)*.7,54,102);
+  // Reserve both pane margins, the scrollbar and both button insets.
+  // Use the remaining width of a 3:2 thumbnail to estimate its row height.
+  double imageWidth=width-2*4-12-2*2;
+  double target=Math.Clamp(imageWidth*2/3,54,102);
   return Math.Max(width<=128?7:4,(int)Math.Floor((height-12+5)/(target+5)));
  }
  void ResetStrip(){

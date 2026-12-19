@@ -6,7 +6,7 @@
 
 **按 R 只会标记删除。** 确认整理后，删除项才会移入各自原目录下的 `dustbin` 文件夹。
 
-[下载 0.1.10 和校验文件](https://github.com/fluxmx/Framintly/releases/tag/v0.1.10) · [全部版本](https://github.com/fluxmx/Framintly/releases) · [编译与测试](DEVELOPMENT.md)
+[下载 0.1.11 和校验文件](https://github.com/fluxmx/Framintly/releases/tag/v0.1.11) · [全部版本](https://github.com/fluxmx/Framintly/releases) · [编译与测试](DEVELOPMENT.md)
 
 **仅限非商业使用。** 分发修改版时，必须随附与该版本完整对应的源码并沿用[同一许可](licenses/Framintly.zh-CN.txt)。
 
@@ -20,9 +20,9 @@
 
 | 平台 | 启动方式 |
 | --- | --- |
-| Windows x64 | 双击 `Framintly-0.1.10-win-x64.exe`。免安装版未签名，自带运行时，首次启动会解压本机组件。 |
-| Ubuntu Desktop 24.04 x64 | 安装 `framintly_0.1.10_amd64.deb`，或给 `Framintly-0.1.10-x86_64.AppImage` 添加执行权限后运行。 |
-| macOS 15 及以上，Apple Silicon | 打开 `Framintly-0.1.10-arm64.dmg`，将 Framintly 拖到“应用程序”。使用临时签名，未经 Apple 公证，首次打开可能被 Gatekeeper 拦截。 |
+| Windows x64 | 双击 `Framintly-0.1.11-win-x64.exe`。免安装版未签名，自带运行时，首次启动会解压本机组件。 |
+| Ubuntu Desktop 24.04 x64 | 安装 `framintly_0.1.11_amd64.deb`，或给 `Framintly-0.1.11-x86_64.AppImage` 添加执行权限后运行。 |
+| macOS 15 及以上，Apple Silicon | 打开 `Framintly-0.1.11-arm64.dmg`，将 Framintly 拖到“应用程序”。使用临时签名，未经 Apple 公证，首次打开可能被 Gatekeeper 拦截。 |
 
 ## 第一次选片
 
@@ -33,7 +33,7 @@
 
 **RAW 清理**只处理手动勾选的未配对 RAW。请留意有意只拍 RAW 的照片。预览、拍摄日期和参数均取自 JPG。帧萃识别 28 种 RAW 扩展名，暂不支持 RAW 解码。
 
-## 选片工作区（0.1.10 测试版）
+## 选片工作区（0.1.11 测试版）
 
 点击分类名称会标记当前照片。点击分类或删除按钮旁的**眼睛和张数**，可以只查看这一组。点击「返回」或再点同一只眼睛，即可回到之前的选片位置。左侧缩略图数量随窗口高度变化，可以用滚轮或拖动浏览，不影响主图。Windows 支持拖动窗口四边和四角调整大小。
 

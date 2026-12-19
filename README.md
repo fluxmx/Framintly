@@ -6,7 +6,7 @@ Framintly helps photographers review JPEG previews and organize matching RAW fil
 
 **Pressing R only marks a photo.** Files move when you confirm the batch. Rejected files go to a `dustbin` folder inside each source folder.
 
-[Download 0.1.10 and checksums](https://github.com/fluxmx/Framintly/releases/tag/v0.1.10) · [All releases](https://github.com/fluxmx/Framintly/releases) · [Build from source](DEVELOPMENT.md)
+[Download 0.1.11 and checksums](https://github.com/fluxmx/Framintly/releases/tag/v0.1.11) · [All releases](https://github.com/fluxmx/Framintly/releases) · [Build from source](DEVELOPMENT.md)
 
 **Noncommercial use only.** When sharing a modified version, include its complete corresponding source under the [same license](LICENSE).
 
@@ -20,9 +20,9 @@ Download the file for your system under **Assets**. Check its SHA-256 against `S
 
 | Platform | How to start |
 | --- | --- |
-| Windows x64 | Run `Framintly-0.1.10-win-x64.exe`. The unsigned portable build includes its runtime and extracts native components on first launch. |
-| Ubuntu Desktop 24.04 x64 | Install `framintly_0.1.10_amd64.deb` or make `Framintly-0.1.10-x86_64.AppImage` executable and run it. |
-| macOS 15+ on Apple Silicon | Open `Framintly-0.1.10-arm64.dmg` and drag Framintly to Applications. The app is ad hoc signed and has no Apple notarization. Gatekeeper may block it. |
+| Windows x64 | Run `Framintly-0.1.11-win-x64.exe`. The unsigned portable build includes its runtime and extracts native components on first launch. |
+| Ubuntu Desktop 24.04 x64 | Install `framintly_0.1.11_amd64.deb` or make `Framintly-0.1.11-x86_64.AppImage` executable and run it. |
+| macOS 15+ on Apple Silicon | Open `Framintly-0.1.11-arm64.dmg` and drag Framintly to Applications. The app is ad hoc signed and has no Apple notarization. Gatekeeper may block it. |
 
 ## Your first batch
 
@@ -33,7 +33,7 @@ Download the file for your system under **Assets**. Check its SHA-256 against `S
 
 **RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images.
 
-## Review workspace (0.1.10 preview)
+## Review workspace (0.1.11 preview)
 
 Click the **eye and count** beside a category or Reject to browse just those shots without changing marks. Use **Back** or click the same eye to return. The category name itself applies the mark. The thumbnail strip fits more photos in taller windows. Scroll or drag the strip independently of the main image. On Windows, drag an edge or corner to resize the window.
 
