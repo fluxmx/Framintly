@@ -122,7 +122,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends squashfs-tools desktop-file-utils xvfb xauth fonts-noto-cjk libfontconfig1 libxrandr2 libx11-xcb1 libxcursor1 libxi6 libxrender1 libsm6 dbus-x11
           mkdir -p tools/feed packages
-          curl --fail -sSL --retry 3 -H 'Accept: application/octet-stream' https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o tools/runtime-x86_64
+          # Keep the pinned asset first. linux/build.sh checks the digest before using either download.
+          curl --fail -sSL --retry 2 -H 'Accept: application/octet-stream' https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o tools/runtime-x86_64 ||
+            curl --fail -sSL --retry 3 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o tools/runtime-x86_64
           dotnet restore src/PhotoSelectCross.csproj --runtime linux-x64 -p:SelfContained=true --packages "$RUNNER_TEMP/nuget"
           find "$RUNNER_TEMP/nuget" -name '*.nupkg' -exec cp {} tools/feed/ \;
           bash linux/build.sh

@@ -13,6 +13,7 @@ bin="$app/Contents/MacOS"
 mkdir -p "$bin" "$app/Contents/Resources" dist/osx-arm64
 dotnet publish src/PhotoSelectCross.csproj -c Release -r osx-arm64 --self-contained true -o "$bin" -p:DebugType=None -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false
 cp assets/icons/PhotoSelect.icns "$app/Contents/Resources/Framintly.icns"
+cp LICENSE licenses/*.txt "$app/Contents/Resources/"
 sed "s/@VERSION@/$version/g" macos/Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 for f in "$bin/Framintly" "$bin/libphoto_pairs.dylib" "$bin/libAvaloniaNative.dylib"; do

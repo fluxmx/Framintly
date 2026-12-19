@@ -12,6 +12,9 @@ mkdir -p "$work"/{src,native/src,assets/icons/png,feed} "$out"
 cp src/*.cs src/*.csproj src/app.manifest "$work/src/"
 cp native/Cargo.toml "$work/native/"
 cp native/src/*.rs "$work/native/src/"
+cp LICENSE "$work/"
+mkdir -p "$work/licenses"
+cp licenses/*.txt "$work/licenses/"
 cp assets/icons/PhotoSelect.ico "$work/assets/icons/"
 cp assets/icons/png/PhotoSelect-256.png "$work/assets/icons/png/"
 cp tools/feed/*.nupkg "$work/feed/"
@@ -26,6 +29,8 @@ test -f app/usr/lib/framintly/libphoto_pairs.so
 mkdir -p app/usr/{bin,share/applications}
 ln -s ../lib/framintly/Framintly app/usr/bin/framintly
 install -m644 "$base/linux/framintly.desktop" app/usr/share/applications/
+install -Dm644 LICENSE app/usr/share/doc/framintly/copyright
+install -m644 licenses/*.txt app/usr/share/doc/framintly/
 desktop-file-validate app/usr/share/applications/framintly.desktop
 for size in 16 24 32 48 64 128 256 512; do
  install -Dm644 "$base/assets/icons/png/PhotoSelect-$size.png" "app/usr/share/icons/hicolor/${size}x${size}/apps/framintly.png"

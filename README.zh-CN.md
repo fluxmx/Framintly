@@ -6,7 +6,9 @@
 
 **按 R 只会标记删除。** 确认整理后，删除项才会移入各自原目录下的 `dustbin` 文件夹。
 
-[下载 Windows、Ubuntu 和 macOS 版本](https://github.com/fluxmx/Framintly/releases) · [查看 0.1.4 更新说明和校验文件](https://github.com/fluxmx/Framintly/releases/tag/v0.1.4)
+[下载 0.1.10 和校验文件](https://github.com/fluxmx/Framintly/releases/tag/v0.1.10) · [全部版本](https://github.com/fluxmx/Framintly/releases) · [编译与测试](DEVELOPMENT.md)
+
+**仅限非商业使用。** 分发修改版时，必须随附与该版本完整对应的源码并沿用[同一许可](licenses/Framintly.zh-CN.txt)。
 
 ![在帧萃中将照片选入精修，用放大镜同步对比两张照片，标记删除，再核对每组 JPG 和 RAW 的去向。](assets/preview/framintly-zh-CN.gif)
 
@@ -14,13 +16,13 @@
 
 ## 启动应用
 
-下表使用构建完成后相对于项目根目录的路径。源码仓库不含安装包、本地工具链和样片。详见[编译与测试说明](DEVELOPMENT.md)。
+在发布页的 **Assets** 下选择对应系统的文件，下载后用同一页的 `SHA256SUMS.txt` 核对 SHA-256 校验值。
 
 | 平台 | 启动方式 |
 | --- | --- |
-| Windows x64 | 双击 `dist/win-x64/Framintly.exe`。免安装开发版未签名，自带运行时，首次启动会解压本机组件。 |
-| Ubuntu Desktop 24.04 x64 | 在 `dist/linux-x64/` 中运行 AppImage 或安装 DEB。已配置 WSLg 的本地开发机也可以双击同目录的 `启动Ubuntu版.cmd`。 |
-| macOS 15 及以上，Apple Silicon | 打开 `dist/osx-arm64/` 中的 DMG，将 Framintly 拖到“应用程序”。测试版使用临时签名，未经 Apple 公证，首次打开可能被 Gatekeeper 拦截。 |
+| Windows x64 | 双击 `Framintly-0.1.10-win-x64.exe`。免安装版未签名，自带运行时，首次启动会解压本机组件。 |
+| Ubuntu Desktop 24.04 x64 | 安装 `framintly_0.1.10_amd64.deb`，或给 `Framintly-0.1.10-x86_64.AppImage` 添加执行权限后运行。 |
+| macOS 15 及以上，Apple Silicon | 打开 `Framintly-0.1.10-arm64.dmg`，将 Framintly 拖到“应用程序”。使用临时签名，未经 Apple 公证，首次打开可能被 Gatekeeper 拦截。 |
 
 ## 第一次选片
 
@@ -30,8 +32,6 @@
 4. **合并与恢复 → 恢复最近一次整理。** 撤回当前目录组合的最近一批操作。移动项返回原位置，复制项会先核验原件和副本，再移除本次生成的副本。文件缺失、内容变化或存在覆盖风险时，恢复可能中途停止。请备份原片，操作期间保持磁盘连接，避免同时用两个版本整理同一目录。
 
 **RAW 清理**只处理手动勾选的未配对 RAW。请留意有意只拍 RAW 的照片。预览、拍摄日期和参数均取自 JPG。帧萃识别 28 种 RAW 扩展名，暂不支持 RAW 解码。
-
-本地开发机的 `E:\software_dev\Framintly\Samples` 包含三张带 EXIF 的 JPG 和三个模拟 RAW，来源见该目录的许可文件。请复制后试用。
 
 ## 选片工作区（0.1.10 测试版）
 
@@ -63,7 +63,7 @@ Mac 下多选、全选、跳到下一张未标记照片可用 ⌘ 代替下文�
 - 按空格查看 100% 细节。适应窗口时优先使用相机内嵌预览，编辑过的照片可能保留旧预览，放大后请等原图加载完成再判断。
 - 分组只提供候选，可能漏分或误分。它不会自动标记、移动或删除。核对整理涵盖当前目录的所有已标记照片，包括不在相似组内的照片。
 
-## 合并文件夹（0.1.5）
+## 合并文件夹
 
 打开「合并与恢复」，添加一个或多个分类目录。如果 RAW 分开存放，请同时添加对应的 RAW 分类目录。选择目标目录，预览后确认移动。取消勾选「移动文件」可以改为复制。
 
@@ -93,3 +93,11 @@ Mac 下多选、全选、跳到下一张未标记照片可用 ⌘ 代替下文�
 设置、进度和恢复日志保存在本机。Windows 使用 `%LOCALAPPDATA%\PhotoSelectCross`，与 V6 分开。Ubuntu 默认使用 `~/.local/share/PhotoSelectCross`。
 
 已在 Windows x64、WSL2 的 Ubuntu Desktop 和 GitHub Actions 的 Apple Silicon Mac 上测试。实体 Mac 的触控板手势和 Retina 显示效果仍待真机验证。
+
+## 软件许可
+
+帧萃采用项目专用的[帧萃非商业许可协议 1.0](licenses/Framintly.zh-CN.txt)（[英文原文](LICENSE)），源码公开可查。你可以出于非商业目的学习代码、整理个人照片或私下修改自用。包括为付费摄影订单选片在内的商业使用，须事先另行取得相关权利人的书面许可。
+
+分发副本时须免费提供并保留许可及声明。分发修改版时，还须标注修改内容和日期、沿用同一许可，并在同一次交付中向每位接收者随附与该版本完整对应的源码。仅提供源码链接不满足要求。
+
+[第三方组件](licenses/THIRD-PARTY-NOTICES.txt)和[演示照片](assets/preview/CREDITS.md)各自适用独立的许可。可在应用的「设置 → 非商业许可」中离线查看协议和组件声明。

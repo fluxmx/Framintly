@@ -7,6 +7,15 @@
 /dist/
 /tests/
 /Samples/
+/checks/
+/checks-*/
+/report/
+/packages/
+/win/
+/audit/
+/diagnostics/
+/assets/icons/prompt.txt
+/目录说明.txt
 **/bin/
 **/obj/
 **/target/

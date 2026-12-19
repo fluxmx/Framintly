@@ -6,7 +6,9 @@ Framintly helps photographers review JPEG previews and organize matching RAW fil
 
 **Pressing R only marks a photo.** Files move when you confirm the batch. Rejected files go to a `dustbin` folder inside each source folder.
 
-[Download Framintly for Windows, Ubuntu and macOS](https://github.com/fluxmx/Framintly/releases) · [Changelog and checksums](https://github.com/fluxmx/Framintly/releases/tag/v0.1.4)
+[Download 0.1.10 and checksums](https://github.com/fluxmx/Framintly/releases/tag/v0.1.10) · [All releases](https://github.com/fluxmx/Framintly/releases) · [Build from source](DEVELOPMENT.md)
+
+**Noncommercial use only.** When sharing a modified version, include its complete corresponding source under the [same license](LICENSE).
 
 ![Framintly picks a photo, compares two shots with the loupe, flags a rejection and shows the destinations for each JPEG and RAW pair.](assets/preview/framintly-en.gif)
 
@@ -14,13 +16,13 @@ Framintly helps photographers review JPEG previews and organize matching RAW fil
 
 ## Getting started
 
-These paths are relative to the project folder after building. The source checkout excludes installers, local toolchains and sample photos. See [Build and test](DEVELOPMENT.md).
+Download the file for your system under **Assets**. Check its SHA-256 against `SHA256SUMS.txt` on the same release page.
 
 | Platform | How to start |
 | --- | --- |
-| Windows x64 | Run `dist/win-x64/Framintly.exe`. The unsigned portable build includes its runtime and extracts native components on first launch. |
-| Ubuntu Desktop 24.04 x64 | Run the AppImage or install the DEB from `dist/linux-x64/`. |
-| macOS 15+ on Apple Silicon | Open the DMG in `dist/osx-arm64/` and drag Framintly to Applications. The test build is ad hoc signed and has no Apple notarization. Gatekeeper may block it. |
+| Windows x64 | Run `Framintly-0.1.10-win-x64.exe`. The unsigned portable build includes its runtime and extracts native components on first launch. |
+| Ubuntu Desktop 24.04 x64 | Install `framintly_0.1.10_amd64.deb` or make `Framintly-0.1.10-x86_64.AppImage` executable and run it. |
+| macOS 15+ on Apple Silicon | Open `Framintly-0.1.10-arm64.dmg` and drag Framintly to Applications. The app is ad hoc signed and has no Apple notarization. Gatekeeper may block it. |
 
 ## Your first batch
 
@@ -61,7 +63,7 @@ Open a folder and select **Bursts**. Framintly compares each numbered JPEG with 
 - Press Space for 100% detail. Fit view can use an embedded camera preview, which may be stale after edits. Wait for the original to load when judging detail.
 - Matches are suggestions and may miss shots or group unrelated frames. Grouping never marks or modifies files. The final review includes all marked photos in the open album, even those outside the similar sets.
 
-## Merge folders (0.1.5)
+## Merge folders
 
 Open **Merge / Undo**, add one or more category folders and choose a destination. Include separate RAW folders if applicable. Preview the files and confirm the move, or clear **Move files** to copy. With a single source, **Merge into source root** selects that destination and enables recursive scanning. Preview the counts and size by folder, then select a row to inspect file names. By default only top-level files are included. Select **Include subfolders** to flatten JPG, JPEG and supported RAW files from all levels. To bring photos back to the top level, choose the same parent folder as source and destination. Recursive scans skip dustbin, linked folders and nested destinations. Other files and empty folders stay in place. A name or pairing conflict blocks the batch. Check matching names across sources before confirming.
 
@@ -89,3 +91,11 @@ Under **Settings → Language**, choose System default, 简体中文 or English 
 Settings, progress and recovery logs are stored locally. Windows uses `%LOCALAPPDATA%\PhotoSelectCross` separately from V6. Ubuntu defaults to `~/.local/share/PhotoSelectCross`.
 
 Tested on Windows x64, Ubuntu Desktop under WSL2 and an Apple Silicon GitHub Actions runner. Physical Mac trackpad gestures and Retina displays still need hands-on testing.
+
+## License
+
+Framintly is source available under the [Framintly Noncommercial License 1.0](LICENSE) ([中文译文](licenses/Framintly.zh-CN.txt)). You may study the code, organize personal photos and make private changes for noncommercial use. Commercial use, including culling for paid photography assignments, needs separate prior written permission from the relevant rights holders.
+
+Share copies free of charge and retain the license and notices. For a modified version, identify and date your changes, keep the same license and supply each recipient with the complete matching source in the same delivery. A link alone is insufficient.
+
+See [third-party notices](licenses/THIRD-PARTY-NOTICES.txt) and [demo photo credits](assets/preview/CREDITS.md) for separately licensed material. The application includes the license and component notices offline under **Settings → Noncommercial license**.

@@ -134,6 +134,14 @@ sealed partial class MainWindow{
   await ChangeLanguage(0);
   Test(names.SequenceEqual(cfg.Groups)&&initial==English&&new Session(dir).Config.UiLanguage=="system","return to system");
   Settings();await Capture("settings");
+  var licenseToggle=panel.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="LicenseToggle");
+  Click(licenseToggle);await Capture("license");
+  var licenseText=panel.GetVisualDescendants().OfType<ListBox>().Single(c=>c.Name=="LicenseReader");
+  Test(licenseText.IsVisible&&licenseText.Items[0].ToString().Contains(English?"Framintly Noncommercial License":"帧萃非商业许可协议"),"embedded license matches interface language");
+  var licenseTabs=panel.GetVisualDescendants().OfType<StackPanel>().Single(c=>c.Name=="LicenseTabs");
+  Click((Button)licenseTabs.Children[2]);
+  Test(licenseText.Items.Count>100&&licenseText.Items[0].ToString().Contains("Framintly third-party notices"),"offline third-party notices");
+  Click(licenseToggle);
   panel.GetVisualDescendants().OfType<CheckBox>().First(t=>t.Content as string=="ISO").IsChecked=false;Confirm();
   Test(!values.ContainsKey(5)&&cfg.Fields==new Session(dir).Config.Fields,"custom fields");
   Bindings();await Capture("keys");

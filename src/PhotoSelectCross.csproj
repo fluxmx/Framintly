@@ -16,6 +16,9 @@
   <TrimmerRootDescriptor Include="preserve.xml" />
  </ItemGroup>
  <ItemGroup><EmbeddedResource Include="../assets/icons/png/PhotoSelect-256.png" LogicalName="PhotoSelectIcon"/>
+  <EmbeddedResource Include="../LICENSE" LogicalName="LicenseEnglish" />
+  <EmbeddedResource Include="../licenses/Framintly.zh-CN.txt" LogicalName="LicenseChinese" WithCulture="false" />
+  <EmbeddedResource Include="../licenses/THIRD-PARTY-NOTICES.txt" LogicalName="ThirdPartyNotices" />
   <PackageReference Include="Avalonia.Desktop" Version="11.3.23"/>
   <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23"/>
   <PackageReference Include="MetadataExtractor" Version="2.9.3"/>

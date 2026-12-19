@@ -57,6 +57,37 @@ sealed partial class MainWindow {
    Dismiss();_=Run(async()=>{await Open(j,r);if(loose)await Loose();});
   });
  }
+ void LicensePanel(StackPanel row){
+  var details=Add(panel,Stack(6));
+  details.IsVisible=false;
+  var tabs=Row();tabs.Name="LicenseTabs";Add(details,tabs);
+  // The third-party file is long. Only lay out the visible paragraphs.
+  var reader=Add(details,new ListBox{
+   Name="LicenseReader",Height=250,Background=Body,
+   ItemTemplate=new FuncDataTemplate<string>((text,_)=>new SelectableTextBlock{
+    Text=text,TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Ink
+   })
+  });
+  ScrollViewer.SetHorizontalScrollBarVisibility(reader,ScrollBarVisibility.Disabled);
+  var documents=new[]{("English","LicenseEnglish"),("简体中文","LicenseChinese"),
+   (English?"Third-party notices":"第三方声明","ThirdPartyNotices")};
+  void Read(int index){
+   using var stream=typeof(MainWindow).Assembly.GetManifestResourceStream(documents[index].Item2);
+   using var file=new StreamReader(stream);
+   reader.ItemsSource=file.ReadToEnd().ReplaceLineEndings("\n").Split("\n\n",StringSplitOptions.RemoveEmptyEntries);
+   reader.ScrollIntoView(0);
+   for(int i=0;i<tabs.Children.Count;i++)((Button)tabs.Children[i]).Foreground=i==index?Mint:Ink;
+  }
+  for(int i=0;i<documents.Length;i++){
+   int index=i;
+   Add(tabs,Btn(documents[i].Item1,()=>Read(index)));
+  }
+  var toggle=Btn(English?"Noncommercial license":"非商业许可",()=>{
+   details.IsVisible=!details.IsVisible;
+   if(details.IsVisible&&reader.ItemCount==0)Read(English?0:1);
+  });
+  toggle.Name="LicenseToggle";Add(row,toggle);
+ }
  void Settings(){
   Modal(English?"Settings":"设置",740);
   var languageRow=Add(panel,Row(12));
@@ -64,6 +95,7 @@ sealed partial class MainWindow {
   var language=Add(languageRow,Select(238));
   language.ItemsSource=new[]{English?"System default":"跟随系统","简体中文","English"};
   language.SelectedIndex=Math.Max(0,Array.IndexOf(global::Language.Choices,cfg.UiLanguage));
+  LicensePanel(languageRow);
   var palette=cfg.Palette.ToArray();
   var sensitivity=cfg.Precision;
   var speed=cfg.Performance;

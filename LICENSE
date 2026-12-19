@@ -1,0 +1,62 @@
+Framintly Noncommercial License 1.0
+Copyright (c) 2026 fluxmx and Framintly contributors
+
+1. Scope
+
+This license covers the original Framintly software, including its source
+code, binaries, documentation and application artwork, unless a file says
+otherwise. Third-party components and the demo photographs keep their own
+licenses. This license grants no rights in your photographs or other data
+to the authors of Framintly.
+
+2. Noncommercial use
+
+Each copyright holder grants you a worldwide, royalty-free, nonexclusive
+license to run, study, copy, modify and distribute the software solely for
+noncommercial purposes, subject to the conditions below. You may change
+the software privately for noncommercial use without publishing your changes.
+
+Commercial use means use directed toward commercial advantage or monetary
+compensation for you or another party. It includes selling or licensing the
+software for a fee, bundling it with a paid product, providing a paid service
+using it, and using it to select or organize photos for paid assignments.
+Commercial use requires separate prior written permission from the relevant
+rights holders. Making the source available does not grant that permission.
+
+3. Sharing copies
+
+When you give a copy to anyone else, with or without changes, do so free of
+charge. Include this license in full and keep all applicable copyright,
+attribution and third-party notices. Do not impose terms or technical
+restrictions that prevent recipients from exercising the rights granted here.
+
+4. Sharing a modified version
+
+If you distribute a modified version, including a derivative work based on
+Framintly, you must also do all of the following.
+
+* Identify the version as modified and describe the changes and their dates.
+* License the modified work as a whole under this same license, including
+  your contributions. Independent third-party components retain their own
+  terms.
+* Supply each recipient with the complete corresponding source for the
+  exact version distributed, free of charge, as part of the same delivery.
+  You may include a separate source archive alongside the executable.
+  A link alone or an offer to provide the source later is insufficient.
+
+Corresponding source means the preferred form for editing the software,
+including all modifications, required project files, build and packaging
+scripts, and instructions identifying the dependencies needed to rebuild
+that version. Generally available unmodified tools, system libraries and
+third-party dependencies may be identified by version and source instead
+of being bundled, subject to their own license requirements.
+
+5. Other rights and warranty
+
+All rights outside these grants are reserved. This license grants no right
+to imply an endorsement by the original authors. It does not limit rights
+that apply independently under applicable law.
+
+To the extent permitted by law, the software is provided as is, without
+warranties of any kind. The authors and copyright holders disclaim liability
+for loss or damage arising from use of the software, including loss of data.

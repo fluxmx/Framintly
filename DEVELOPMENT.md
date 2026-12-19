@@ -1,10 +1,27 @@
 # Framintly
 
-Shared Avalonia 11.3.23 / .NET 10 desktop UI, SkiaSharp, MetadataExtractor and a Rust cdylib. The original V6 application is separate.
+Framintly uses Avalonia 11.3.23 on .NET 10, SkiaSharp, MetadataExtractor and a Rust library. Start with the .NET 10 SDK and stable Rust for the target machine.
+
+| Path | Contents |
+| --- | --- |
+| `src/` | Shared desktop UI, file operations, recovery, benchmarks and verification |
+| `native/` | Rust pairing library and tests |
+| `linux/`, `macos/` | Platform packaging scripts and macOS test fixture generator |
+| `assets/` | Application icons, preview GIFs and photo credits |
+| `LICENSE`, `licenses/` | Project terms, Chinese translation and notices embedded in all three builds |
+| `.github/` | CI, preview release notes and publishing workflow |
+
+Builds go in `dist/`. The offline toolchains, test results, source photos and legacy Windows app stay outside version control. The release workflow creates synthetic JPEG and placeholder RAW pairs with `macos/Fixtures.swift`. It runs the same test inputs on all three platforms. The [workflow](.github/workflows/release.yml) lists the exact build and verification commands.
 
 ## Windows
 
-Run .\verify.ps1 -Publish from the project folder in PowerShell. It builds the Rust library, publishes a self-contained application and runs a hidden test window against fresh copies in tests. The offline SDK and package cache are in tools. Rust is selected via tools/rust/env.ps1. The test expects the three fixture pairs in Samples or in tests/merge-fixtures/Samples. The sample RAW files contain no sensor data.
+For a clean checkout, use PowerShell with the x64 Rust toolchain and its linker on PATH. From the project folder, run
+
+    cargo test --locked --manifest-path native/Cargo.toml
+    cargo build --locked --release --manifest-path native/Cargo.toml
+    dotnet publish src/PhotoSelectCross.csproj -c Release -r win-x64 --self-contained true -o dist/win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None
+
+Run `dist/win-x64/Framintly.exe` to try the application. The optional offline scripts `build.ps1` and `verify.ps1 -Publish` use a preconfigured SDK, Rust installation and package feed in `tools/`. Verification also expects the three fixture pairs in `Samples/` or `tests/merge-fixtures/Samples/`. It runs a hidden test window against fresh copies in `tests/`.
 
 ## Windows photo benchmarks
 
@@ -28,22 +45,29 @@ The [Apple Silicon desktop workflow](.github/workflows/mac.yml) runs on pushes t
 
 ## Ubuntu Desktop 24.04 amd64
 
-Use the software-ubuntu WSL2 instance as framintly. The Linux SDK lives in ~/.dotnet. Build inside the Linux filesystem using the shared source and offline feed. The Windows build tree is untouched. Run from /mnt/e/software_dev/Framintly.
+Use Ubuntu 24.04 on x64 with `squashfs-tools`, `desktop-file-utils`, `curl` and the development tools above. From the repository root, prepare a local NuGet feed and the AppImage runtime. The build verifies the runtime SHA-256 before packaging.
+
+    mkdir -p tools/feed
+    curl -fsSL -H 'Accept: application/octet-stream' https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o tools/runtime-x86_64 || curl -fsSL https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o tools/runtime-x86_64
+    dotnet restore src/PhotoSelectCross.csproj -r linux-x64 -p:SelfContained=true --packages "$PWD/tools/nuget"
+    find tools/nuget -name '*.nupkg' -exec cp {} tools/feed/ \;
 
     bash linux/build.sh
     bash linux/verify.sh /usr/bin/framintly zh-CN
-    bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.8-x86_64.AppImage" en-US
+    bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.10-x86_64.AppImage" en-US
 
 The checks use tests/merge-fixtures/Samples when available and otherwise read Samples. The first verification command tests the installed DEB, so install the latest package before testing it. Both GNOME checks need a running system D-Bus. If it is absent after a fresh WSL start, use the root account in this instance to run mkdir -p /run/dbus and dbus-daemon --system --fork. Test screenshots and reports appear under tests/ubuntu-*. The runtime used for AppImage is pinned by SHA-256 in linux/build.sh.
 
 ## Publishing a preview
 
+Check the [license](LICENSE) and [third-party notices](licenses/THIRD-PARTY-NOTICES.txt) when changing dependencies. A redistributor sharing a modified build must include the complete corresponding source in the same delivery. Make sure the source archive includes the exact project and packaging files that produced the build.
+
 The [Desktop release workflow](.github/workflows/release.yml) builds the source at a version tag. Before tagging a new version, update the Version element in src/PhotoSelectCross.csproj and the bilingual notes in .github/release-notes.md. Commit those changes to main and push main first.
 
-For an example version of 0.1.5, run these commands at the intended commit.
+For example, for an unpublished version 0.1.10, run these commands at the intended commit.
 
-    git tag -a v0.1.5 -m "Framintly 0.1.5"
-    git push origin refs/tags/v0.1.5
+    git tag -a v0.1.10 -m "Framintly 0.1.10"
+    git push origin refs/tags/v0.1.10
 
 The workflow checks that the commit is on main and that the tag matches the project version. The macOS job generates synthetic test photos. Windows and Ubuntu use those fixtures to test their packages. Only the release job has write access. It uploads the four packages and SHA256SUMS.txt to a draft, downloads them again and verifies their hashes before publishing a pre-release. Use the checksum file from the release for downloads. Local builds may have different hashes.
 
