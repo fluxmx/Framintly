@@ -1,0 +1,192 @@
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.61s
+     Running unittests src/lib.rs (native/target/debug/build/photo_pairs/cabfbee39e50db4b/out/photo_pairs-cabfbee39e50db4b)
+
+running 2 tests
+test paired_and_ambiguous ... ok
+test large_folder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests photo_pairs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `release` profile [optimized] target(s) in 0.29s
+  Determining projects to restore...
+  Restored /Users/runner/work/Framintly/Framintly/src/PhotoSelectCross.csproj (in 4.32 sec).
+  PhotoSelectCross -> /Users/runner/work/Framintly/Framintly/src/bin/Release/net10.0/osx-arm64/Framintly.dll
+  PhotoSelectCross -> /var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/Info.plist: OK
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/Framintly: Mach-O 64-bit executable arm64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib: Mach-O 64-bit dynamically linked shared library arm64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit dynamically linked shared library x86_64] [arm64:Mach-O 64-bit dynamically linked shared library arm64]
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib (for architecture x86_64):	Mach-O 64-bit dynamically linked shared library x86_64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib (for architecture arm64):	Mach-O 64-bit dynamically linked shared library arm64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app: replacing existing signature
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app: valid on disk
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/image/Framintly.app: satisfies its Designated Requirement
+hdiutil: verify: checksum of "/Users/runner/work/Framintly/Framintly/dist/osx-arm64/Framintly-0.1.8-arm64.dmg" is VALID
+expected   CRC32 $CD5F506F
+/dev/disk5          	GUID_partition_scheme          	
+/dev/disk5s1        	Apple_APFS                     	
+/dev/disk6          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk6s1        	41504653-0000-11AA-AA11-0030654	/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.tdHZ2YDrWU/mounted
+TOTAL139
+PASS Rust same directory
+PASS system language and new folder defaults
+PASS locale zh-CN
+PASS locale zh-Hant
+PASS locale zh-HK
+PASS locale en-US
+PASS locale de-DE
+PASS locale ja-JP
+PASS locale fr-FR
+PASS all ten categories above delete
+PASS split pair and orphan
+PASS auto advance and move defaults
+PASS ISO & date
+PASS lens and shutter
+PASS filmstrip
+PASS unmarked album exits without prompt
+PASS ten shortcuts and reject default
+PASS old reject key is inactive
+PASS top and keypad zero select category ten
+PASS tenth destination includes paired RAW
+PASS persist tenth category
+PASS eye opens marked group
+PASS return restores unmodified position
+PASS window close intercepted after picks
+PASS repeat close keeps one confirmation
+PASS cancel closing leaves files and selection alone
+PASS clear still counts as editing
+PASS next & missing lens
+PASS EXIF stable
+PASS previous
+PASS 100 percent zoom
+PASS zoom in
+PASS zoom out
+PASS pan
+PASS compare
+PASS grid capture dates
+PASS category
+PASS undo
+PASS clear
+PASS persist marks
+PASS review rejects without marking
+PASS filter
+PASS custom name wins collision
+PASS upgrade existing settings
+PASS legacy keys and colors upgraded
+PASS legacy name and shortcut conflicts handled
+PASS preview folder names Retouch|Client Delivery|Portfolio|Share|Alternates|Category 6|Category 7|Category 8|My Favorites|Category 10
+PASS live switch
+PASS language persisted
+PASS translate defaults only
+PASS localized JPG and RAW destinations
+PASS localized review
+PASS preserve folders and marks
+PASS preview folder names 精修|客户交付|作品集|分享|备选|分类 6|分类 7|分类 8|My Favorites|分类 10
+PASS return to system
+PASS custom fields
+PASS persist key bindings
+PASS custom previous key
+PASS collapse controls
+PASS category width
+PASS expanded filenames
+PASS review grouped move
+PASS review copy toggle
+PASS moved pair
+PASS dustbin
+PASS unmarked left alone
+PASS restore
+PASS loose starts unchecked
+PASS orphan
+PASS orphan restore
+PASS copy
+PASS collision skipped
+PASS undo copy
+PASS 28 extensions
+PASS ambiguous
+PASS late collision rollback
+PASS preserve modified copy
+PASS Mac menu
+PASS Command Z
+PASS metadata ends before sidebar 773, 606 / 774, 122
+PASS merge top level only
+PASS merge ambiguous names blocked
+PASS merge recheck
+PASS merge move split pair
+PASS undo merge move
+PASS merge copy no overwrite
+PASS undo merge copy
+PASS skip recursive directory links
+PASS recursive dedup and skip dustbin and destination
+PASS recursive recheck
+PASS recursive flatten
+PASS restore nested paths
+PASS flatten into source root
+PASS recursive conflict
+PASS folder summary
+PASS folder details
+PASS merge conflict list
+PASS source root shortcut waits for preview
+PASS merge picker requires folders
+PASS dHash and color reject unrelated adjacent image
+PASS corrupt image skipped and different prefix excluded
+PASS filename bounds
+PASS truncated EXIF handled
+PASS cancel similarity
+PASS sets are non-destructive
+PASS compare set directly
+PASS swap active photo
+PASS mark only active side
+PASS undo keeps group
+PASS leave similar sets
+PASS all ten categories at minimum height
+PASS range select in overview
+PASS batch mark is one undo
+PASS progress counts only
+PASS skip marked photos
+PASS undo entire batch
+PASS select all in view
+PASS escape clears selection first
+PASS filter clears selection
+PASS loupe uses both originals
+PASS escape closes loupe
+PASS focus hides controls
+PASS focus exit restores layout
+PASS automatic performance budgets
+PASS CSV row count and formula escaping
+PASS companions off by default
+PASS matching XMP and video
+PASS pause holds work
+PASS cancel after first move reverses batch
+PASS edited companion stops entire group
+PASS interrupted batch appears in history
+PASS recover rename before commit record
+PASS whole restore preflight before any changes
+PASS retry after conflict
+PASS scroll thumbnails without changing main image
+PASS select after scrolling
+Strip height 365 -> 431, slots 4 -> 4
+FAIL resize adds previews and keeps current
+System.Exception: resize adds previews and keeps current
+   at MainWindow.<>c__DisplayClass207_0.<Verify>g__Test|0(Boolean ok, String label)
+   at MainWindow.Verify(String dir)
+   at Program.<>c__DisplayClass10_0.<<OnFrameworkInitializationCompleted>b__0>d.MoveNext()
