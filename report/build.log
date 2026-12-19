@@ -1,0 +1,51 @@
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s
+     Running unittests src/lib.rs (native/target/debug/build/photo_pairs/cabfbee39e50db4b/out/photo_pairs-cabfbee39e50db4b)
+
+running 2 tests
+test paired_and_ambiguous ... ok
+test large_folder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests photo_pairs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling photo_pairs v0.1.0 (/Users/runner/work/Framintly/Framintly/native)
+    Finished `release` profile [optimized] target(s) in 0.26s
+  Determining projects to restore...
+  Restored /Users/runner/work/Framintly/Framintly/src/PhotoSelectCross.csproj (in 4 sec).
+  PhotoSelectCross -> /Users/runner/work/Framintly/Framintly/src/bin/Release/net10.0/osx-arm64/Framintly.dll
+  PhotoSelectCross -> /var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/Info.plist: OK
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/Framintly: Mach-O 64-bit executable arm64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib: Mach-O 64-bit dynamically linked shared library arm64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit dynamically linked shared library x86_64] [arm64:Mach-O 64-bit dynamically linked shared library arm64]
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib (for architecture x86_64):	Mach-O 64-bit dynamically linked shared library x86_64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib (for architecture arm64):	Mach-O 64-bit dynamically linked shared library arm64
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app: replacing existing signature
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libphoto_pairs.dylib
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libAvaloniaNative.dylib
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--prepared:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib
+--validated:/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app/Contents/MacOS/libSkiaSharp.dylib
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app: valid on disk
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/image/Framintly.app: satisfies its Designated Requirement
+hdiutil: verify: checksum of "/Users/runner/work/Framintly/Framintly/dist/osx-arm64/Framintly-0.1.9-arm64.dmg" is VALID
+expected   CRC32 $525C7001
+/dev/disk5          	GUID_partition_scheme          	
+/dev/disk5s1        	Apple_APFS                     	
+/dev/disk6          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk6s1        	41504653-0000-11AA-AA11-0030654	/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.J5vaKHM7Qc/mounted
+TOTAL147
+TOTAL147
