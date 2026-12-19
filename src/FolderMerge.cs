@@ -62,7 +62,7 @@ sealed partial class MainWindow {
   if(s.Opened)await Open(cfg.J,cfg.R);
  }
  sealed record MergeRow(string PathLabel,string FullPath,int Jpg,int Raw,long Size,string[] Names);
- static string FileSize(long bytes)=>bytes>=1073741824?$"{bytes/1073741824d:F2} GB":bytes>=1048576?$"{bytes/1048576d:F1} MB":$"{Math.Ceiling(bytes/1024d)} KB";
+ static string FileSize(long bytes)=>bytes<1024?$"{bytes} B":bytes>=1073741824?$"{bytes/1073741824d:F2} GB":bytes>=1048576?$"{bytes/1048576d:F1} MB":$"{Math.Ceiling(bytes/1024d)} KB";
  void MergeSummary(FolderMerge batch){
   var groups=batch.Snapshot.GroupBy(f=>Path.GetDirectoryName(f.path)).OrderBy(g=>g.Key).ToArray();
   if(groups.Length==0){Note(English?"No files to merge.":"没有可合并的文件。");return;}
@@ -76,7 +76,7 @@ sealed partial class MainWindow {
   var count=batch.Snapshot.Count;
   string total=FileSize(rows.Sum(r=>r.Size));
   string verb=batch.Plan.Ops[0].Move?L("移动"):L("复制");
-  Note((English?$"{verb} {count} files from {rows.Length} folders":$"{verb} {count} 个文件   ·   来自 {rows.Length} 个目录")+$"     JPG  {rows.Sum(r=>r.Jpg)}     RAW  {rows.Sum(r=>r.Raw)}     {total}",Ink);
+  Note((English?$"{verb} {count} {(count==1?"file":"files")} from {rows.Length} {(rows.Length==1?"folder":"folders")}":$"{verb} {count} 个文件   ·   来自 {rows.Length} 个目录")+$"     JPG  {rows.Sum(r=>r.Jpg)}     RAW  {rows.Sum(r=>r.Raw)}     {total}",Ink);
   Grid Cells(string folder,string jpg,string raw,string size,IBrush color){
    var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("*,76,76,108"),Margin=new Thickness(color==Dim?24:12,5)};
    int col=0;
@@ -103,7 +103,7 @@ sealed partial class MainWindow {
   };
   if(blocked){
    detail.Foreground=Tone(-1);
-   detail.Text=English?$"{conflicts.Count} conflicts. Resolve them or change folders before merging.":$"发现 {conflicts.Count} 项冲突，请处理重名文件或更换目录后重试。";
+   detail.Text=English?$"{conflicts.Count} {(conflicts.Count==1?"conflict":"conflicts")}. Resolve naming conflicts or change folders before merging.":$"发现 {conflicts.Count} 项冲突，请处理重名文件或更换目录后重试。";
    files.ItemsSource=conflicts;
    files.ItemTemplate=new FuncDataTemplate<string>((line,_)=>{
     var t=Txt(line,12);t.TextWrapping=TextWrapping.Wrap;t.TextTrimming=TextTrimming.None;return t;
@@ -112,7 +112,9 @@ sealed partial class MainWindow {
   }else list.SelectedIndex=0;
  }
  void MergeFolders(){
-  var folders=new List<string>();
+  ChooseMerge(new List<string>());
+ }
+ void ChooseMerge(List<string> folders){
   string target=null;
   bool move=true,recursive=false;
   void Choose(){
@@ -140,6 +142,7 @@ sealed partial class MainWindow {
     dest.Text=target=folders.Single();
     error.Text="";Draw();
    });
+   rootTarget.Name="MergeToRoot";
    void Draw(){
     rootTarget.IsEnabled=folders.Count==1;
     next.IsEnabled=target!=null&&folders.Count>0;

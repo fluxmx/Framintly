@@ -224,6 +224,11 @@ sealed partial class MainWindow{
   await Capture("merge-conflict");
   Test(!actions.Children.Last().IsEnabled&&panel.GetVisualDescendants().OfType<ListBox>().Last().ItemCount==collision.Plan.Errors.Count,"merge conflict list");
   Dismiss();
+  ChooseMerge(new List<string>{one});
+  var pickerPanel=panel;
+  Click(panel.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="MergeToRoot"));
+  Test(panel==pickerPanel&&panel.GetVisualDescendants().OfType<CheckBox>().First().IsChecked==true&&actions.Children.Last().IsEnabled&&File.Exists(deepRaw),"source root shortcut waits for preview");
+  Dismiss();
   Click(buttons["restore"]);Test(overlay!=null&&!actions.Children.Last().IsEnabled,"merge picker requires folders");await Capture("merge");Dismiss();
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }
