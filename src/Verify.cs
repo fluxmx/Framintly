@@ -29,7 +29,7 @@ sealed partial class MainWindow{
   foreach(var c in new[]{"zh-CN","zh-Hant","zh-HK","en-US","de-DE","ja-JP","fr-FR"})
    Test(global::Language.UsesEnglish("system",new System.Globalization.CultureInfo(c))==!c.StartsWith("zh"),"locale "+c);
   await Capture("start");if(OperatingSystem.IsMacOS()){
-   Test(catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this)?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all nine categories above delete");
+   Test(catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this)?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all ten categories above delete");
    Width=1220;Height=810;
   }await Open(j,r);await Wait(()=>picture.Source!=null);
   Test(s.Album.Loose.Count==1&&s.Album.Pics.All(p=>p.R!=null),"split pair and orphan");
@@ -37,6 +37,27 @@ sealed partial class MainWindow{
   await Capture("window");Test(values[5].Text=="ISO 200"&&values[7].Text.StartsWith("2023-09-17"),"ISO & date");
   Test(values[1].Text.Contains("600")&&values[4].Text=="1/80 s","lens and shutter");
   Test(strip.Children.Count==3,"filmstrip");
+  Test(!s.NeedsConfirmation&&RequestExit(),"unmarked album exits without prompt");
+  Test(cfg.Keys.Length==23&&cfg.Keys[7]=="R"&&cfg.Keys[22]=="D0"&&cfg.Groups.Length==10,"ten shortcuts and reject default");
+  KeyPress(Key.X);Test(s.Position==0&&s.Current.Mark==0,"old reject key is inactive");
+  KeyPress(Key.D0);KeyPress(Key.NumPad0);
+  Test(s.Album.Pics.Take(2).All(p=>p.Mark==10)&&s.Position==2,"top and keypad zero select category ten");
+  var tenth=Plan.Make(s.Album.Pics,cfg);
+  Test(tenth.Ops.Count==4&&tenth.Ops.All(o=>Path.GetFileName(Path.GetDirectoryName(o.To))==cfg.Groups[9]),"tenth destination includes paired RAW");
+  await Open(j,r);await Wait(()=>picture.Source!=null);
+  Test(s.Album.Pics.Count(p=>p.Mark==10)==2&&s.Position==2,"persist tenth category");
+  Click(inspectButtons[9]);await Wait(()=>gallery.Content!=null);
+  Test(s.Filter==10&&s.Visible.Count==2&&grid&&leaveCategory.IsVisible,"eye opens marked group");
+  await Capture("category");
+  Click(leaveCategory);Test(s.Filter==0&&s.Position==2&&!grid&&s.Album.Pics[2].Mark==0,"return restores unmodified position");
+  Close();Test(exitLayer!=null&&!shell.IsEnabled,"window close intercepted after picks");
+  await Capture("exit");
+  var originalPrompt=exitLayer;Close();Test(exitLayer==originalPrompt,"repeat close keeps one confirmation");
+  KeyPress(Key.Escape);
+  Test(exitLayer==null&&shell.IsEnabled&&s.Position==2&&s.Album.Pics.All(p=>File.Exists(p.J)&&File.Exists(p.R)),"cancel closing leaves files and selection alone");
+  KeyPress(Key.Up);KeyPress(Key.Oem3);KeyPress(Key.Up);KeyPress(Key.Up);KeyPress(Key.Oem3);KeyPress(Key.Up);
+  await Wait(()=>picture.Source!=null);await Task.Delay(150);
+  Test(s.Album.Pics.All(p=>p.Mark==0)&&s.NeedsConfirmation,"clear still counts as editing");
   var positions=values.Values.Select(t=>t.TranslatePoint(default,this)).ToArray();
   KeyPress(Key.Down);await Wait(()=>picture.Source!=null);await Task.Delay(180);
   Test(s.Position==1&&values[1].Text=="—"&&values[5].Text=="ISO 100","next & missing lens");
@@ -57,19 +78,24 @@ sealed partial class MainWindow{
   KeyPress(Key.G);KeyPress(Key.Up);KeyPress(Key.D3);Test(s.Position==1&&s.Album.Pics[0].Mark==3,"category");
   KeyPress(Key.Z);Test(s.Position==0&&s.Current.Mark==0,"undo");
   KeyPress(Key.D2);KeyPress(Key.Up);KeyPress(Key.Oem3);Test(s.Album.Pics[0].Mark==0,"clear");
-  KeyPress(Key.Up);KeyPress(Key.D2);KeyPress(Key.X);await Open(j,r);
+  KeyPress(Key.Up);KeyPress(Key.D2);KeyPress(Key.R);await Open(j,r);
   Test(s.Position==2&&s.Album.Pics[1].Mark==-1&&s.Album.Pics[0].Mark==2,"persist marks");
   if(!OperatingSystem.IsWindows()){Overview();await Capture("overview");Overview();}
-  filter.SelectedIndex=12;Test(s.Visible.Count==1,"filter");filter.SelectedIndex=0;
+  Click(inspectButtons.Last());Test(s.Filter==Prefs.Rejected&&s.Visible.Count==1&&s.Current.Mark==-1,"review rejects without marking");Click(inspectButtons.Last());
+  filter.SelectedIndex=Prefs.Picked;Test(s.Visible.Count==1,"filter");filter.SelectedIndex=0;
   cfg.Groups[8]="My Favorites";
   var names=cfg.Groups.ToArray();var position=s.Position;
   var conflict=new[]{"精修","Retouch"};
   Test(Prefs.LocalizeGroups(conflict,true).SequenceEqual(conflict),"custom name wins collision");
-  var oldConfig=new Prefs{UiLanguage=initial?"zh":"en",Groups=names};
+  var oldConfig=new Prefs{UiLanguage=initial?"zh":"en",Groups=names.Take(9).ToArray(),Palette=Enumerable.Range(0,9).Reverse().ToArray(),Keys=cfg.Keys.Take(22).ToArray()};
+  oldConfig.Keys[7]="X";oldConfig.Keys[0]="T";
   var migration=Path.Combine(dir,"migration");
   Store.Save(Path.Combine(migration,"options.xml"),oldConfig);
   var upgraded=new Session(migration).Config;
   Test(upgraded.Groups[1]==(initial?"客户交付":"Client Delivery")&&upgraded.Groups[8]=="My Favorites","upgrade existing settings");
+  Test(upgraded.Groups.Length==10&&upgraded.Keys[0]=="T"&&upgraded.Keys[7]=="R"&&upgraded.Keys[22]=="D0"&&upgraded.Palette[0]==8,"legacy keys and colors upgraded");
+  oldConfig.Keys[0]="D0";oldConfig.Keys[1]="R";oldConfig.Groups[8]=L("分类 10");oldConfig.Upgrade();
+  Test(oldConfig.Groups.Distinct().Count()==10&&oldConfig.Keys.Distinct().Count()==23&&oldConfig.Keys[7]!="X"&&oldConfig.Keys[22]=="D0","legacy name and shortcut conflicts handled");
   global::Language.Apply(cfg.UiLanguage);
   async Task ChangeLanguage(int index){
    Click(buttons["settings"]);await Task.Delay(150);
@@ -270,7 +296,7 @@ sealed partial class MainWindow{
    ExitSeries();Test(s.Visible.Count==6&&s.Filter==0,"leave similar sets");
    Width=960;Height=590;await Capture("small");
    var edge=catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this);
-   Test(edge?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all nine categories at minimum height");
+   Test(edge?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all ten categories at minimum height");
    Overview();await Wait(()=>gallery.Content!=null);
    var multi=OperatingSystem.IsMacOS()?KeyModifiers.Meta:KeyModifiers.Control;
    Selection(0,multi);Selection(2,KeyModifiers.Shift);
@@ -282,8 +308,8 @@ sealed partial class MainWindow{
    HandleKey(this,new KeyEventArgs{Key=Key.A,KeyModifiers=multi,RoutedEvent=KeyDownEvent});
    Test(selected.Count==6,"select all in view");
    Back();Test(selected.Count==0&&overview,"escape clears selection first");
-   Overview();GridMode();Selection(0,KeyModifiers.Control);filter.SelectedIndex=10;
-   Test(selected.Count==0&&s.Filter==10,"filter clears selection");
+   Overview();GridMode();Selection(0,KeyModifiers.Control);filter.SelectedIndex=Prefs.Unmarked;
+   Test(selected.Count==0&&s.Filter==Prefs.Unmarked,"filter clears selection");
    filter.SelectedIndex=0;GridMode();Compare();
    await Wait(()=>picture.Source!=null&&reference.Source!=null);
    ToggleLens();PointLens(picture,new Point(picture.Width*.5,picture.Height*.5));
@@ -324,7 +350,28 @@ sealed partial class MainWindow{
    Test(failed&&collisionPlan.Ops.All(o=>File.Exists(o.To))&&File.ReadAllText(item.J)=="new file","whole restore preflight before any changes");
    File.Delete(item.J);Plan.Restore(conflictLog);
    Test(File.Exists(item.R)&&File.ReadAllText(item.J)=="one","retry after conflict");
+   var scrollDir=Directory.CreateDirectory(Path.Combine(dir,"scroll")).FullName;
+   for(int i=0;i<32;i++)File.Copy(orig.J,Path.Combine(scrollDir,$"IMG_{i:D3}.jpg"));
+   await Open(scrollDir,scrollDir);await Wait(()=>picture.Source!=null&&stripSlots>0);
+   await Capture("strip-small");
+   int small=stripSlots;
+   stripScroll.Value=10;
+   Test(stripStart==10&&s.Position==0&&strip.Children[0].Tag==s.Visible[10],"scroll thumbnails without changing main image");
+   Click((Button)strip.Children[1]);Test(s.Position==11,"select after scrolling");
+   Width=1240;Height=940;await Capture("strip-large");
+   Test(stripSlots>small&&strip.Children.Count==stripSlots&&strip.Children.OfType<Button>().Any(b=>b.Tag==s.Current),"resize adds previews and keeps current");
+   if(OperatingSystem.IsWindows()){
+    Test(resizeEdges.Count==8&&resizeEdges.All(e=>e.IsVisible),"all window edges enabled");
+    Maximize();await Task.Delay(450);await Capture("maximized");
+    Test(!resizeEdges.Any(e=>e.IsVisible)&&stripSlots==StripCapacity(thumbPane.Bounds.Height,thumbPane.Width),"maximized strip fits window");
+    File.AppendAllText(Path.Combine(dir,"layout.txt"),$"compact {small} maximized {stripSlots} height {thumbPane.Bounds.Height}");
+    Maximize();
+   }
   }
+  var lastShot=s.Current;KeyPress(Key.D0);
+  Close();Test(exitLayer!=null,"close prompts for pending work");
+  Click(exitLayer.GetVisualDescendants().OfType<Button>().Last());
+  Test(approvedExit&&!IsVisible&&File.Exists(lastShot.J)&&Store.Read<ProgressData>(Path.Combine(s.Folder,"progress.xml")).Picks.Any(x=>x.Key==lastShot.Key&&x.Mark==10),"confirm saves marks without moving files");
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }
 }

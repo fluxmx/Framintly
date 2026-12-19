@@ -14,6 +14,7 @@ using Avalonia.Themes.Fluent;
 
 sealed class Program:Application{
  public static string TestPath;
+ public static bool EndingTests {get;private set;}
  static string benchmark;
  public static string Home=>TestPath??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PhotoSelectCross");
  [STAThread] public static int Main(string[] args){
@@ -40,12 +41,13 @@ sealed class Program:Application{
   if(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime life){
    var win=new MainWindow(new Session(Home));life.MainWindow=win;
    if(TestPath!=null){
+    life.ShutdownMode=ShutdownMode.OnExplicitShutdown;
     win.ShowInTaskbar=false;win.WindowStartupLocation=WindowStartupLocation.Manual;win.Position=new PixelPoint(-4800,0);
     win.Opened+=async delegate{
      int result=0;
      try{await Task.Delay(250);if(benchmark!=null)await win.Benchmark(benchmark,TestPath);else await win.Verify(TestPath);}
      catch(Exception e){result=1;File.AppendAllText(Path.Combine(Home,"checks.txt"),e+Environment.NewLine);}
-     life.Shutdown(result);
+     EndingTests=true;life.Shutdown(result);
     };
    }
   }

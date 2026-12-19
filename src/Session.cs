@@ -6,11 +6,14 @@ sealed class Session {
  public Photo Current=>Visible.Count==0?null:Visible[Position];
  public int Position,Filter,Recent=1;
  public string Folder="";
+ public bool Edited {get;private set;}
+ public bool NeedsConfirmation=>Edited||Album.Pics.Any(p=>p.Mark!=0);
  public bool Opened=>Folder.Length>0;
  public Stack<(Photo Item,int Before)[]> Undo=new();
  public Session(string home){
   Home=home;Directory.CreateDirectory(Home);
   Config=Store.Read<Prefs>(Path.Combine(Home,"options.xml"));Language.Apply(Config.UiLanguage);
+  Config.Upgrade();
   Config.Groups=Prefs.LocalizeGroups(Config.Groups,English);
   Config.Validate();
  }
@@ -28,11 +31,11 @@ sealed class Session {
   Directory.CreateDirectory(dir);
   var saved=Store.Read<ProgressData>(Path.Combine(dir,"progress.xml"));
   var marks=saved.Picks.ToDictionary(t=>t.Key,t=>t.Mark);
-  foreach(var x in album.Pics)if(marks.TryGetValue(x.Key,out int m)&&m>=-1&&m<=9)x.Mark=m;
+  foreach(var x in album.Pics)if(marks.TryGetValue(x.Key,out int m)&&m>=-1&&m<=Prefs.GroupCount)x.Mark=m;
   Undo.Clear();Album=album;Folder=dir;Config.J=j;Config.R=r;WriteSettings();
   SetFilter(0,album.Pics.FirstOrDefault(p=>p.Key==saved.Current));
  }
- bool Matches(Photo p)=>Filter switch{-1 or 0=>true,10=>p.Mark==0,11=>p.Mark==-1,12=>p.Mark>0,_=>p.Mark==Filter};
+ bool Matches(Photo p)=>Filter switch{-1 or 0=>true,Prefs.Unmarked=>p.Mark==0,Prefs.Rejected=>p.Mark==-1,Prefs.Picked=>p.Mark>0,_=>p.Mark==Filter};
  public void SetFilter(int mode,Photo keep=null){
   Filter=mode;Visible=mode==0?Album.Pics:Album.Pics.Where(Matches).ToList();Position=keep==null?0:Math.Max(0,Visible.IndexOf(keep));
  }
@@ -40,7 +43,7 @@ sealed class Session {
  public void Mark(int mark){
   var p=Current;if(p==null)return;
   if(mark>0)Recent=mark;
-  if(mark!=p.Mark){Undo.Push(new[]{(p,p.Mark)});p.Mark=mark;}
+  if(mark!=p.Mark){Edited=true;Undo.Push(new[]{(p,p.Mark)});p.Mark=mark;}
   if(!Matches(p)){Visible.RemoveAt(Position);Go(0);}else if(Config.Auto)Go(1);
   Save();
  }
@@ -48,16 +51,17 @@ sealed class Session {
   var changes=photos.Distinct().Where(p=>p.Mark!=mark).Select(p=>(Item:p,Before:p.Mark)).ToArray();
   if(changes.Length==0)return;
   if(mark>0)Recent=mark;
-  Undo.Push(changes);
+  Edited=true;Undo.Push(changes);
   foreach(var pair in changes)pair.Item.Mark=mark;
   if(Filter>0){Visible.RemoveAll(p=>!Matches(p));Go(0);}
   Save();
  }
  public void Back(){
   if(!Undo.TryPop(out var changes))return;
+  Edited=true;
   foreach(var pair in changes)pair.Item.Mark=pair.Before;
   var first=changes[0].Item;
-  if(Filter==-1&&Visible.Contains(first))Position=Visible.IndexOf(first);else SetFilter(0,first);
+  if(Filter==-1&&Visible.Contains(first))Position=Visible.IndexOf(first);else SetFilter(Filter>0&&Matches(first)?Filter:0,first);
   Save();
  }
  public string Last=>Opened?Directory.EnumerateFiles(Folder,"batch-*.xml").OrderDescending().FirstOrDefault():null;

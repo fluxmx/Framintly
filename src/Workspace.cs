@@ -78,10 +78,10 @@ sealed partial class MainWindow {
  int[] VisualOrder(){
   var ids=Enumerable.Range(0,s.Visible.Count);
   if(overview)return ids.OrderBy(i=>GroupOrder(s.Visible[i].Mark)).ToArray();
-  if(grid&&!InSeries)return ids.OrderByDescending(i=>days.GetValueOrDefault(s.Visible[i].Key,""),StringComparer.Ordinal).ToArray();
+  if(grid&&!InSeries&&beforeCategory==null)return ids.OrderByDescending(i=>days.GetValueOrDefault(s.Visible[i].Key,""),StringComparer.Ordinal).ToArray();
   return ids.ToArray();
  }
- static int GroupOrder(int mark)=>mark==0?10:mark==-1?11:mark;
+ static int GroupOrder(int mark)=>mark==0?Prefs.Unmarked:mark==-1?Prefs.Rejected:mark;
  void UpdateSelection(){
   foreach(var b in stage.GetVisualDescendants().OfType<Button>().Concat(strip.Children.OfType<Button>())){
    if(b.Tag is Photo p)b.Background=selected.Contains(p)?C("FFC36B"):p==s.Current?Mint:ControlBg;
@@ -90,7 +90,7 @@ sealed partial class MainWindow {
   buttons["batch"].Content=selected.Count>0?(English?"Clear":"取消选择"):(batchMode?(English?"Done":"完成"):(English?"Select":"多选"));
   buttons["batch"].Background=selected.Count>0||batchMode?C("72542D"):ControlBg;
   if(selected.Count>0){
-   file.Text=English?$"{selected.Count} selected    ·    1–9 / X":$"已选择 {selected.Count} 张    ·    1–9 分类 / X 删除";
+   file.Text=English?$"{selected.Count} selected    ·    {H(13)}–{H(21)}, {H(22)} / {H(7)}":$"已选择 {selected.Count} 张    ·    {H(13)}–{H(21)}、{H(22)} 分类 / {H(7)} 删除";
    Say(SelectionHint(English?"Shift range   ·   Ctrl toggle   ·   Esc clear":"Shift 连选    Ctrl 加选    Esc 取消选择"));
   }else if(anchor!=null){ClearSelection();Render();}
  }
@@ -174,6 +174,7 @@ sealed partial class MainWindow {
   buttons["lens"].IsVisible=pin!=null;buttons["lens"].Background=loupe?C("285348"):ControlBg;
  }
  void HideLens(){
+  anchorText.IsVisible=activeText.IsVisible=pin!=null&&!grid;
   foreach(var lens in magnifiers)if(lens!=null){lens.IsVisible=false;((Image)((Canvas)lens.Child).Children[0]).Source=null;}
  }
  void PointLens(Image source,Point pt){
@@ -184,6 +185,7 @@ sealed partial class MainWindow {
    var img=i==0?reference:picture;var dest=magnified[i];
    if(img.Tag is not Frame f){HideLens();return;}
    var lens=magnifiers[i];lens.IsVisible=true;
+   anchorText.IsVisible=activeText.IsVisible=v<.5;
    lens.VerticalAlignment=v<.5?VerticalAlignment.Bottom:VerticalAlignment.Top;
    dest.Source=img.Source;double ratio=Math.Max(1,img.Width*2*RenderScaling/f.Width);
    dest.Width=f.Width*ratio/RenderScaling;dest.Height=f.Height*ratio/RenderScaling;
@@ -234,7 +236,7 @@ sealed partial class MainWindow {
   resize.PointerCaptureLost+=(_,_)=>dragging=false;
   thumbPane.Width=Math.Clamp(cfg.StripWidth,84,210);
   AddHandler(PointerMovedEvent,(_,e)=>{
-   if(!fullscreen||busy||overlay!=null)return;
+   if(!fullscreen||busy||overlay!=null||exitLayer!=null)return;
    double y=e.GetPosition(this).Y;
    if(y<=8){chrome.IsVisible=true;bar.IsVisible=tools.IsVisible=true;}
    if(y>144){chrome.IsVisible=false;bar.IsVisible=tools.IsVisible=false;}
@@ -248,14 +250,14 @@ sealed partial class MainWindow {
    Position=new PixelPoint(Math.Clamp(cfg.WindowX,area.X,Math.Max(area.X,area.Right-(int)(Width*screen.Scaling))),Math.Clamp(cfg.WindowY,area.Y,Math.Max(area.Y,area.Bottom-(int)(Height*screen.Scaling))));
    WindowStartupLocation=WindowStartupLocation.Manual;
   }
-  Closing+=(_,_)=>{
-   if(busy||Program.TestPath!=null)return;
+ }
+ void SaveBeforeExit(){
+   s.Save();
    if(WindowState==WindowState.Normal){
     cfg.WindowX=Position.X;cfg.WindowY=Position.Y;cfg.WindowWidth=Bounds.Width;cfg.WindowHeight=Bounds.Height;
    }
    cfg.WasMaximized=(fullscreen?previous:WindowState)==WindowState.Maximized;
    cfg.ToolbarHidden=!(fullscreen?oldBar:bar.IsVisible);cfg.RailHidden=hiddenRail;s.WriteSettings();
-  };
  }
  DockPanel chrome;
  void WorkspaceState(){

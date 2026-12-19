@@ -33,6 +33,7 @@ internal static class Language {
   "分类 7"=>"Category 7",
   "分类 8"=>"Category 8",
   "分类 9"=>"Category 9",
+  "分类 10"=>"Category 10",
   "空格"=>"Space",
   "未标记"=>"Unmarked",
   "帧萃 · Framintly"=>"Framintly",

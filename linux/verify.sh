@@ -21,7 +21,11 @@ kill "$wm"
 wait "$wm" || true
 ' desktop "$target" "$1" "$2" >"$target/session.log" 2>&1 || { tail -6 "$target/gnome.log"; tail -6 "$target/session.log"; tail -10 "$target"/run-*/checks.txt; exit 1; }
 tail -6 "$target"/run-*/checks.txt
-grep -q '^TOTAL120$' "$target"/run-*/checks.txt
+report=("$target"/run-*/checks.txt)
+passed=$(grep -c '^PASS ' "${report[0]}")
+test "$passed" -ge 138
+grep -qx "TOTAL$passed" "${report[0]}"
+grep -qx 'PASS resize adds previews and keeps current' "${report[0]}"
 cd "$base"
 mkdir -p "tests/ubuntu-$2"
 cp "$target"/run-*/*.png "$target"/run-*/checks.txt "$target/gnome.log" "tests/ubuntu-$2/"

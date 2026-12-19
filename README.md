@@ -2,9 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Framintly helps photographers review JPEG previews and organize matching RAW files. Pick one of nine categories, flag a photo for deletion, or leave it unmarked to keep it where it is.
+Framintly helps photographers review JPEG previews and organize matching RAW files. Pick one of ten categories, flag a photo for deletion, or leave it unmarked to keep it where it is.
 
-**Pressing X only marks a photo.** Files move when you confirm the batch. Rejected files go to a `dustbin` folder inside each source folder.
+**Pressing R only marks a photo.** Files move when you confirm the batch. Rejected files go to a `dustbin` folder inside each source folder.
 
 [Download Framintly for Windows, Ubuntu and macOS](https://github.com/fluxmx/Framintly/releases) · [Changelog and checksums](https://github.com/fluxmx/Framintly/releases/tag/v0.1.4)
 
@@ -21,17 +21,23 @@ These paths are relative to the project folder after building. The source checko
 ## Your first batch
 
 1. **Open a folder.** Use copies for your first run. JPEG and RAW files can share one folder or live in separate folders. Framintly scans only the top level and pairs files by base name, such as `DSC_0012.JPG` and `DSC_0012.NEF`. It skips ambiguous matches.
-2. **Review and mark.** Choose a category with 1–9. A new category replaces the previous one. Auto-advance is on by default. Unmarked photos and their RAW files stay in place.
+2. **Review and mark.** Choose a category with 1–9 or 0. The top-row and keypad zero both select category 10. A new category replaces the previous one. Auto-advance is on by default. Unmarked photos and their RAW files stay in place.
 3. **Review & organize.** Expand each category to check paired filenames and destinations. Picks move by default. Uncheck the move option to copy them. Rejected files always move to `dustbin`.
 4. **Undo batch** restores the latest batch for the current folder selection. It returns moved files and verifies originals and copies before removing newly created copies. Missing or changed files and potential overwrites can interrupt recovery. Keep a backup and avoid organizing the same folders in two sessions.
 
 **RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images.
 
-## Review workspace (Windows 0.1.7 preview)
+## Review workspace (0.1.8 preview)
+
+Click the **eye and count** beside a category or Reject to browse just those shots without changing marks. Use **Back** or click the same eye to return. The category name itself applies the mark. The thumbnail strip fits more photos in taller windows. Scroll or drag the strip independently of the main image. On Windows, drag an edge or corner to resize the window.
+
+After editing marks, closing the window asks for confirmation. **Save and exit** stores progress locally and leaves originals in place. **Keep reviewing** returns to the current shot. When marks are pending, you can also review the proposed file operations. Older nine-category preferences are upgraded on load. The old default X changes to R. If R or 0 already has a custom binding, review the updated assignments in Shortcuts.
+
+For the selection and skip commands below, use ⌘ on a Mac in place of Ctrl.
 
 - **Focus** hides controls. Press F to enter or leave. Move the pointer to the top edge to reveal tools. Ctrl + ↓ wraps to the next unmarked photo in the current view. Progress counts picks and rejects across the album. Unmarked files stay in place.
 - **Bursts** opens the similar sets described below. Select **Compare** and enable **Loupe**. Point at either photo to inspect both at the same relative coordinates. Allow both originals to load. Check alignment yourself if the framing changed.
-- **Overview** groups photos by category. Drag photos onto a category to reassign them. In a grid, click **Select**, Ctrl-click to toggle, Shift-click for a range, or press Ctrl+A for the entire view. Use 1–9, X or clear on the selection. Z undoes the entire batch. Esc clears the selection. **Export** writes album paths and marks to a new CSV file. Review paths before sharing.
+- **Overview** groups photos by category. Drag photos onto a category to reassign them. In a grid, click **Select**, Ctrl-click to toggle, Shift-click for a range, or press Ctrl+A for the entire view. Use 1–9, 0, R or clear on the selection. Z undoes the entire batch. Esc clears the selection. **Export** writes album paths and marks to a new CSV file. Review paths before sharing.
 
 Drag the right edge of the thumbnail strip to resize it. Click category numbers in Settings to change colors. Choose Auto, Eco, Balanced or High. Auto selects decode concurrency, cache size and preload distance from processor and memory capacity. Fast navigation cancels stale work. After a pause, preloading favors the direction of travel.
 
@@ -45,7 +51,7 @@ Organizing and merging check space, conflicts and file hashes. You can pause or 
 
 Open a folder and select **Bursts**. Framintly compares each numbered JPEG with up to four preceding candidates that share its prefix and differ by at most four sequence numbers. It checks brightness patterns and local color differences, plus capture time and focal length when available. Choose Strict, Standard or Loose in Settings. Files without trailing numbers, singletons, ambiguous pairs and unreadable images may be absent. Select **All shots** to return.
 
-- Click **Compare** on a set. Number keys and X apply to the right photo. Tab swaps sides. Shift + ↑ / ↓ changes sets.
+- Click **Compare** on a set. Number keys and R apply to the right photo. Tab swaps sides. Shift + ↑ / ↓ changes sets.
 - Press Space for 100% detail. Fit view can use an embedded camera preview, which may be stale after edits. Wait for the original to load when judging detail.
 - Matches are suggestions and may miss shots or group unrelated frames. Grouping never marks or modifies files. The final review includes all marked photos in the open album, even those outside the similar sets.
 
@@ -63,8 +69,8 @@ Use **Undo last merge** to reverse the merge, or **Undo last batch** for the ori
 | Zoom out / in | ← / → or S / W |
 | Toggle 100% / fit to window | Space / Q |
 | Grid by capture date / compare / full screen | G / C / F |
-| Pick a category / reuse the last category | 1–9 / E |
-| Flag for deletion / clear a mark | X / backtick (left of 1 on a US keyboard) |
+| Pick a category / reuse the last category | 1–9, 0 / E |
+| Flag for deletion / clear a mark | R / backtick (left of 1 on a US keyboard) |
 | Undo a mark | Z, Ctrl+Z or ⌘Z |
 | Mac only · open folder / settings / fit / 100% | ⌘O / ⌘, / ⌘0 / ⌘1 |
 

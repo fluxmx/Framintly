@@ -8,12 +8,14 @@ using System.Xml.Serialization;
 using System.Text.RegularExpressions;
 
 public class Prefs {
+ public const int GroupCount=10,FirstCategory=13;
+ public const int Unmarked=GroupCount+1,Rejected=GroupCount+2,Picked=GroupCount+3;
  public string UiLanguage="system";
  public int Performance,Precision=1,StripWidth=116,WindowX,WindowY;
  public double WindowWidth,WindowHeight;
  public bool WasMaximized,ToolbarHidden,RailHidden;
- public int[] Palette=Enumerable.Range(0,9).ToArray();
- static readonly string[] Defaults={"精修","客户交付","作品集","分享","备选","分类 6","分类 7","分类 8","分类 9"};
+ public int[] Palette=Enumerable.Range(0,GroupCount).ToArray();
+ static readonly string[] Defaults={"精修","客户交付","作品集","分享","备选","分类 6","分类 7","分类 8","分类 9","分类 10"};
  public string[] Groups=Defaults.Select(L).ToArray();
  public static string[] LocalizeGroups(string[] names,bool english){
   var result=names.ToArray();
@@ -28,12 +30,29 @@ public class Prefs {
   return result;
  }
  public bool Move=true,MoveV6,Auto=true,WheelFlip,AutoV3;
- public string[] Keys="A D W S Q Space Z X Oem3 G C F E D1 D2 D3 D4 D5 D6 D7 D8 D9".Split(' ');
+ public string[] Keys="A D W S Q Space Z R Oem3 G C F E D1 D2 D3 D4 D5 D6 D7 D8 D9 D0".Split(' ');
+ public void Upgrade(){
+  // Keep the on-disk mark IDs 1..9. The zero key maps to ID 10, never to an unmarked photo.
+  if(Groups.Length==GroupCount-1){
+   var name=L(Defaults[^1]);string unique=name;
+   for(int suffix=2;Groups.Contains(unique,StringComparer.OrdinalIgnoreCase);suffix++)unique=name+" ("+suffix+")";
+   Groups=Groups.Append(unique).ToArray();
+  }
+  if(Palette?.Length==GroupCount-1)Palette=Palette.Append(GroupCount-1).ToArray();
+  if(Palette?.Length!=GroupCount||Palette.Any(i=>i<0||i>=GroupCount))Palette=Enumerable.Range(0,GroupCount).ToArray();
+  if(Keys.Length==FirstCategory+GroupCount-1){
+   string Available(string preferred)=>new[]{preferred,"P","K","J","B"}.Concat(Enumerable.Range('A',26).Select(i=>((char)i).ToString())).First(k=>!Keys.Contains(k)&&k!="X");
+   if(Keys[7]=="X")Keys[7]=Available("R");
+   int occupied=Array.IndexOf(Keys,"D0");
+   if(occupied>=0)Keys[occupied]=Available(occupied==7?"R":new Prefs().Keys[occupied]);
+   Keys=Keys.Append("D0").ToArray();
+  }
+ }
  public int[] MouseKeys={0,1,5};
  public int Fields=1023;
  public string J="",R="";
  public void Validate(){
-  if(Groups.Length!=9 || Groups.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=9) throw new Exception(L("分类名称不能重复"));
+  if(Groups.Length!=GroupCount || Groups.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=GroupCount) throw new Exception(L("分类名称不能重复"));
   foreach(string s in Groups) if(String.IsNullOrWhiteSpace(s)||s.Length>60||s!=s.Trim()||s.EndsWith(".")||s.IndexOfAny(Path.GetInvalidFileNameChars())>=0||Regex.IsMatch(s,@"^(dustbin|con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)",RegexOptions.IgnoreCase)) throw new Exception(L("不可用的文件夹名称：")+s);
  }
 }

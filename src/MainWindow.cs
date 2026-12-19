@@ -13,7 +13,7 @@ sealed partial class MainWindow:Window{
  readonly FramePool pool=new();
  static SolidColorBrush C(string hex)=>new(Color.Parse("#"+hex));
  static readonly SolidColorBrush Surface=C("171C22"),Body=C("0D1014"),ControlBg=C("222932"),Mint=C("76E6C4"),Ink=C("EDF1F7"),Dim=C("AEB9C7"),Dark=C("12261D");
- readonly string[] colors={"65D8AE","82B8FD","C9A3FE","F7BD75","F48DA9","63D3E5","D9DF7D","FD967C","B0C0D5"};
+ readonly string[] colors={"65D8AE","82B8FD","C9A3FE","F7BD75","F48DA9","63D3E5","D9DF7D","FD967C","B0C0D5","9FE6F4"};
  static TextBlock Txt(string title,double size=13,IBrush color=null)=>new(){Text=title,Foreground=color??Ink,FontSize=size,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
  static Button Btn(string title,Action act,bool primary=false){
   var b=new Button{Content=title,Background=primary?Mint:ControlBg,Foreground=primary?Dark:Ink,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,FontSize=13,Padding=new Thickness(12,8),Cursor=new Cursor(StandardCursorType.Hand)};
@@ -41,7 +41,7 @@ sealed partial class MainWindow:Window{
  readonly List<Button> catButtons=new();
  readonly Dictionary<string,Button> buttons=new();
  readonly Dictionary<int,TextBlock> values=new();
- string[] labels=>new[]{L("上一张"),L("下一张"),L("放大"),L("缩小"),L("适应窗口"),L("100% 切换"),L("撤销"),L("删除"),L("清除标记"),L("网格"),L("对比"),L("全屏"),L("最近分类"),L("分类 1"),L("分类 2"),L("分类 3"),L("分类 4"),L("分类 5"),L("分类 6"),L("分类 7"),L("分类 8"),L("分类 9")};
+ string[] labels=>new[]{L("上一张"),L("下一张"),L("放大"),L("缩小"),L("适应窗口"),L("100% 切换"),L("撤销"),L("删除"),L("清除标记"),L("网格"),L("对比"),L("全屏"),L("最近分类"),L("分类 1"),L("分类 2"),L("分类 3"),L("分类 4"),L("分类 5"),L("分类 6"),L("分类 7"),L("分类 8"),L("分类 9"),L("分类 10")};
  bool updating,busy,grid,fullscreen;
  int epoch,flash;
  Photo pin;
@@ -72,7 +72,7 @@ sealed partial class MainWindow:Window{
    }
   }
   Content=root;Add(root,shell);
-  if(cfg.Palette?.Length!=9||cfg.Palette.Any(i=>i<0||i>=9))cfg.Palette=Enumerable.Range(0,9).ToArray();
+  CanResize=true;
   var title=chrome=new DockPanel{Height=40,Background=C("13161A")};
   Docked(shell,title,Dock.Top);
   var sys=Docked(title,Row(3),Dock.Right);
@@ -108,9 +108,12 @@ sealed partial class MainWindow:Window{
   Flat(quick,"swap","",Swap);
   var foot=new DockPanel();if(OperatingSystem.IsMacOS())total.Margin=new Thickness(12,0,0,0);Docked(foot,total,Dock.Right);Add(foot,status);
   bottom=Docked(shell,Box(foot,C("21252B"),15,8),Dock.Bottom);
-  var rail=new DockPanel();side=Docked(shell,Box(rail,Surface,12,12),Dock.Right);side.Width=221;
+  var rail=new DockPanel();side=Docked(shell,Box(rail,Surface,12,12),Dock.Right);side.Width=226;
   var lower=Docked(rail,Stack(5),Dock.Bottom);
-  Command(lower,"remove",L("删除"),()=>Mark(-1)).Foreground=Tone(-1);
+  Grid CategoryLine(Panel host)=>Add(host,new Grid{ColumnDefinitions=new ColumnDefinitions("*,54"),ColumnSpacing=4});
+  var removeRow=CategoryLine(lower);
+  var reject=Command(removeRow,"remove",L("删除"),()=>Mark(-1));reject.Foreground=Tone(-1);
+  reject.HorizontalAlignment=HorizontalAlignment.Stretch;reject.VerticalAlignment=VerticalAlignment.Stretch;
   Add(lower,auto);auto.IsChecked=cfg.Auto;auto.IsCheckedChanged+=(_,_)=>{cfg.Auto=auto.IsChecked==true;s.WriteSettings();};
   Command(lower,"recent",L("最近分类"),()=>Mark(s.Recent));
   Add(lower,editBar);
@@ -120,11 +123,18 @@ sealed partial class MainWindow:Window{
   foreach(var child in lower.Children.OfType<Button>())child.HorizontalAlignment=HorizontalAlignment.Stretch;
   var headings=Docked(rail,Stack(9),Dock.Top);Add(headings,progress);Add(headings,meter);Add(headings,progressDetail);Add(headings,categoryTitle);
   headings.Margin=new Thickness(3,0,3,9);
-  Add(rail,new ScrollViewer{Content=cats,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
-  for(int i=1;i<=9;i++){int n=i;var b=Add(cats,Btn("",()=>Mark(n)));b.HorizontalAlignment=HorizontalAlignment.Stretch;b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(9,6);b.Foreground=Tone(n);catButtons.Add(b);}
+  var categoryScroll=Add(rail,new ScrollViewer{Content=cats,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+  for(int i=1;i<=Prefs.GroupCount;i++){
+   int n=i;var row=CategoryLine(cats);
+   var b=Add(row,Btn("",()=>Mark(n)));
+   b.HorizontalAlignment=HorizontalAlignment.Stretch;b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+   b.VerticalAlignment=VerticalAlignment.Stretch;b.Foreground=Tone(n);b.MinHeight=0;b.Padding=new Thickness(7,1);catButtons.Add(b);
+   Grid.SetColumn(Add(row,InspectButton(n)),1);
+  }
+  Grid.SetColumn(Add(removeRow,InspectButton(-1)),1);
   {
    void CompactRail(){
-    bool compact=side.Bounds.Height<626;
+    bool compact=side.Bounds.Height<644;
     bool tiny=side.Bounds.Height<478;
     cats.Spacing=tiny?1:compact?2:4;
     lower.Spacing=compact?2:4;
@@ -135,14 +145,18 @@ sealed partial class MainWindow:Window{
     headings.Margin=new Thickness(3,0,3,tiny?3:9);
     side.Padding=new Thickness(12,tiny?5:12);
     categoryTitle.IsVisible=progressDetail.IsVisible=!compact;
-    foreach(var button in catButtons){button.MinHeight=0;button.Height=tiny?22:compact?26:33;button.Padding=new Thickness(9,1);}
+    removeRow.Height=tiny?25:compact?28:34;
+    var available=categoryScroll.Bounds.Height-cats.Spacing*(Prefs.GroupCount-1);
+    double h=Math.Clamp(Math.Floor(available/Prefs.GroupCount),20,34);
+    foreach(var row in cats.Children)row.Height=h;
     foreach(var button in lower.Children.OfType<Button>()){button.MinHeight=0;button.Height=tiny?25:compact?28:34;button.Padding=new Thickness(6,2);}
    }
+   categoryScroll.SizeChanged+=(_,_)=>CompactRail();
    side.SizeChanged+=(_,_)=>CompactRail();CompactRail();
   }
   var main=Add(shell,new DockPanel{Background=Body});
   var head=new DockPanel();caption=Docked(main,Box(head,Body,12,6),Dock.Top);
-  var controls=Docked(head,Row(),Dock.Right);Add(controls,seriesTools);
+  var controls=Docked(head,Row(),Dock.Right);Add(controls,leaveCategory);Add(controls,seriesTools);
   Command(seriesTools,"prevSet","‹",()=>SeriesStep(-1));Command(seriesTools,"setList","",()=>{grid=true;pin=null;Render();});Command(seriesTools,"nextSet","›",()=>SeriesStep(1));
   Add(controls,filter);Add(controls,scale);Command(controls,"zoom","100%",Toggle);
   Add(head,file);
@@ -151,7 +165,8 @@ sealed partial class MainWindow:Window{
   line.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;line.Background=C("161A20");
   line.SizeChanged+=(_,_)=>{if(line.HorizontalScrollBarVisibility!=ScrollBarVisibility.Disabled)dataLine.Width=line.Bounds.Width;};
   line.PointerWheelChanged+=(_,e)=>{if(line.Extent.Width>line.Viewport.Width){line.Offset=new Vector(Math.Max(0,line.Offset.X-e.Delta.Y*70),0);e.Handled=true;}};
-  thumbPane=Docked(main,Box(strip,C("16191F"),4,6),Dock.Left);thumbPane.Width=116;thumbPane.ClipToBounds=true;
+  var previews=new DockPanel();Docked(previews,stripScroll,Dock.Right);Add(previews,strip);
+  thumbPane=Docked(main,Box(previews,C("16191F"),4,6),Dock.Left);thumbPane.Width=116;thumbPane.ClipToBounds=true;
   Add(main,stage);Add(stage,view);Add(view,left);Add(view,right);
   Add(left,reference);Add(right,picture);BindPane(left,reference);BindPane(right,picture);
   Add(stage,gallery);
@@ -161,16 +176,16 @@ sealed partial class MainWindow:Window{
   Add(welcome,Btn(L("选择照片目录"),()=>Folders(),true)).HorizontalAlignment=HorizontalAlignment.Center;
   notice=Add(stage,Box(toast,C("222830"),15,9,8));notice.IsVisible=false;notice.IsHitTestVisible=false;
   notice.HorizontalAlignment=HorizontalAlignment.Center;notice.VerticalAlignment=VerticalAlignment.Top;notice.Margin=new Thickness(10);
-  filter.SelectionChanged+=(_,_)=>{if(!updating&&filter.SelectedIndex>=0){ClearSelection();s.SetFilter(filter.SelectedIndex,s.Current);pin=null;Render();}};
+  filter.SelectionChanged+=(_,_)=>{if(!updating&&filter.SelectedIndex>=0){beforeCategory=null;ClearSelection();s.SetFilter(filter.SelectedIndex,s.Current);pin=null;Render();}};
   scale.SelectionChanged+=(_,_)=>{if(!updating&&scale.SelectedIndex>=0&&scale.SelectedIndex<levels.Length)Zoom(levels[scale.SelectedIndex]);};
   AddHandler(KeyDownEvent,HandleKey,RoutingStrategies.Tunnel);
   DragDrop.SetAllowDrop(shell,true);
   shell.AddHandler(DragDrop.DragOverEvent,(_,e)=>e.DragEffects=DragDropEffects.Copy);
-  shell.AddHandler(DragDrop.DropEvent,(_,e)=>{var dir=e.DataTransfer.TryGetFiles()?.OfType<IStorageFolder>().FirstOrDefault()?.TryGetLocalPath();if(dir!=null&&!busy)Folders(dir);});
-  Closing+=(_,e)=>{if(busy)e.Cancel=true;else s.Save();};
+  shell.AddHandler(DragDrop.DropEvent,(_,e)=>{var dir=e.DataTransfer.TryGetFiles()?.OfType<IStorageFolder>().FirstOrDefault()?.TryGetLocalPath();if(dir!=null&&!busy&&overlay==null&&exitLayer==null)Folders(dir);});
+  Closing+=(_,e)=>{if(!Program.EndingTests&&!RequestExit())e.Cancel=true;};
   AddHandler(KeyUpEvent,(_,e)=>held.Remove(e.Key),RoutingStrategies.Tunnel);
-  Deactivated+=(_,_)=>held.Clear();thumbPane.SizeChanged+=(_,_)=>SizeStrip();
-  SetPanel();StyleStudio();Setup();Render();
+  Deactivated+=(_,_)=>held.Clear();BindStrip();
+  SetPanel();StyleStudio();Setup();EnableResize();Render();
  }
  void Maximize()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
  void Fold(bool tool){
@@ -308,17 +323,18 @@ sealed partial class MainWindow:Window{
   buttons["tools"].Content=bar.IsVisible?L("收起工具栏"):L("展开工具栏");
   Render();
  }
- void Back(){if(overlay!=null){Dismiss();return;}if(selected.Count>0||batchMode){ClearSelection();Render();}else if(loupe)ToggleLens();else if(fullscreen)Full();else if(grid)GridMode();else if(pin!=null)Compare();else if(zoom>0)Zoom(0);else if(InSeries)ExitSeries();}
+ void Back(){if(overlay!=null){Dismiss();return;}if(selected.Count>0||batchMode){ClearSelection();Render();}else if(loupe)ToggleLens();else if(fullscreen)Full();else if(beforeCategory!=null&&pin==null&&zoom==0)LeaveCategory();else if(grid)GridMode();else if(pin!=null)Compare();else if(zoom>0)Zoom(0);else if(InSeries)ExitSeries();}
  void ActionFor(int i){
   switch(i){
    case 0:Go(-1);break;case 1:Go(1);break;case 2:Step(1.25,right,picture);break;case 3:Step(.8,right,picture);break;
    case 4:Zoom(0);break;case 5:Toggle();break;case 6:Undo();break;case 7:Mark(-1);break;case 8:Mark(0);break;
    case 9:GridMode();break;case 10:Compare();break;case 11:Full();break;case 12:Mark(s.Recent);break;
-   default:if(i is >=13 and <=21)Mark(i-12);break;
+   default:if(i>=Prefs.FirstCategory&&i<cfg.Keys.Length)Mark(i-Prefs.FirstCategory+1);break;
   }
  }
  readonly HashSet<Key> held=new();
  void HandleKey(object source,KeyEventArgs e){
+  if(exitLayer!=null){if(e.Key==Key.Escape)CancelExit();e.Handled=true;return;}
   if(busy||scale.IsDropDownOpen||filter.IsDropDownOpen)return;
   var k=e.Key;
   if(overlay!=null){
@@ -334,7 +350,7 @@ sealed partial class MainWindow:Window{
   if(k==Key.Tab&&pin!=null){e.Handled=true;if(held.Add(k))Swap();return;}
   if(k==Key.Escape){Back();e.Handled=true;return;}
   if(k==Key.PageDown||k==Key.PageUp){Go(k==Key.PageDown?12:-12);e.Handled=true;return;}
-  if(k>=Key.NumPad1&&k<=Key.NumPad9)k=Key.D1+(k-Key.NumPad1);
+  if(k>=Key.NumPad0&&k<=Key.NumPad9)k=Key.D0+(k-Key.NumPad0);
   int i=k switch{Key.Up=>0,Key.Down=>1,Key.Right=>2,Key.Left=>3,_=>Array.IndexOf(cfg.Keys,k==Key.Oem3?"Oem3":k.ToString())};
   if(i<0)return;e.Handled=true;
   if(i<4||held.Add(e.Key))ActionFor(i);
@@ -343,16 +359,17 @@ sealed partial class MainWindow:Window{
   status.Foreground=Dim;int v=++epoch;var p=s.Current;InvalidateFrames();
   if(indexed!=s.Album){matches=null;indexed=null;}
   if(datedAlbum!=s.Album){ClearSelection();overview=false;days.Clear();datedAlbum=s.Album;}
+  if(beforeCategory!=null&&(beforeCategory.Album!=s.Album||s.Filter<=0))beforeCategory=null;
   SeriesBar();StudioState(p);
-  var counts=new int[11];foreach(var x in s.Album.Pics)counts[x.Mark+1]++;
+  var counts=new int[Prefs.GroupCount+2];foreach(var x in s.Album.Pics)counts[x.Mark+1]++;
   int all=s.Album.Pics.Count,marked=all-counts[1];
   progress.Text=(English?"Marked  ":"已标记  ")+$"{marked} / {all}    {100.0*marked/Math.Max(1,all):0.#}%";
   progressDetail.Text=English?$"Picked {marked-counts[0]}   Reject {counts[0]}   Left {counts[1]}":$"入选 {marked-counts[0]}    删除 {counts[0]}    未标 {counts[1]}";meter.Value=100.0*marked/Math.Max(1,all);
-  for(int m=1;m<=9;m++){
-   var b=catButtons[m-1];amounts[m-1].Text=counts[m+1].ToString();
+  for(int m=1;m<=Prefs.GroupCount;m++){
+   var b=catButtons[m-1];UpdateInspect(m,counts[m+1]);
    b.Background=p?.Mark==m?C("334A48"):ControlBg;b.IsEnabled=p!=null;
   }
-  buttons["remove"].Content=H(7)+L("    删除     ")+counts[0];buttons["remove"].IsEnabled=p!=null;
+  UpdateInspect(-1,counts[0]);buttons["remove"].Content=H(7)+"    "+L("删除");buttons["remove"].IsEnabled=p!=null;
   buttons["remove"].Background=p?.Mark==-1?C("593036"):C("322329");
   buttons["recent"].Content=H(12)+L("   入选到「")+cfg.Groups[s.Recent-1]+(English?"”":"」");
   buttons["recent"].IsEnabled=p!=null;buttons["undo"].IsEnabled=s.Undo.Count>0;
@@ -370,7 +387,7 @@ sealed partial class MainWindow:Window{
   ((TextBlock)welcome.Children[0]).Text=s.Opened?L("当前范围没有照片"):L("从一组照片开始");
   thumbPane.IsVisible=p!=null&&!grid&&!fullscreen;
   dataLine.IsVisible=p!=null&&!grid;gallery.IsVisible=p!=null&&grid;view.IsVisible=p!=null&&!grid;
-  strip.Children.Clear();gallery.Content=null;WorkspaceState();
+  ResetStrip();gallery.Content=null;WorkspaceState();
   if(p==null||grid){Release(picture);Release(reference);}
   if(p==null)return;
   if(grid){if(overview)DisplayOverview(v);else if(InSeries)SetGrid(v);else _=ShowGrid(v);return;}
@@ -379,11 +396,8 @@ sealed partial class MainWindow:Window{
   if(pin==null)Release(reference);
   if(pin!=null)_=Paint(reference,pin,zoom==0?PreviewSize:0,v);
   _=Paint(picture,p,zoom==0?PreviewSize:0,v);
-  int start=Math.Clamp(s.Position-3,0,Math.Max(0,s.Visible.Count-7));
-  if(!fullscreen)for(int i=start;i<Math.Min(s.Visible.Count,start+7);i++)Add(strip,Tile(i,v,false));
-  SizeStrip();_=Warm(v);_=Refine(v);
+  SizeStrip();_=Refine(v);
  }
- void SizeStrip(){foreach(var b in strip.Children)b.Height=Math.Clamp((thumbPane.Bounds.Height-44)/7,34,96);}
  Button Tile(int i,int v,bool large){
   var x=s.Visible[i];var b=Btn("",()=>{if(v==epoch)OpenTile(i);});
   b.ClipToBounds=true;b.MinHeight=0;b.Padding=new Thickness(2);b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.VerticalContentAlignment=VerticalAlignment.Stretch;
@@ -392,7 +406,9 @@ sealed partial class MainWindow:Window{
   if(large){
    b.Height=158;
    var line=Docked(stack,new DockPanel{Margin=new Thickness(5,3)},Dock.Bottom);
-   if(x.Mark!=0)Docked(line,Txt(NameOf(x.Mark),12,Tone(x.Mark)),Dock.Right).MaxWidth=78;
+   if(x.Mark!=0&&beforeCategory==null&&!overview){
+    var tag=Docked(line,Txt(NameOf(x.Mark),12,Tone(x.Mark)),Dock.Right);tag.MaxWidth=78;tag.Margin=new Thickness(6,0,0,0);
+   }
    Add(line,Txt(x.Name,12));
   }
   var frame=Add(stack,new Grid{ClipToBounds=true});var pic=Add(frame,new Image{Stretch=Stretch.Uniform});
@@ -400,8 +416,8 @@ sealed partial class MainWindow:Window{
    var id=Txt((i+1).ToString(),10,i==s.Position?Mint:Dim);
    var corner=Add(frame,Box(id,Body,4,1,3));corner.HorizontalAlignment=HorizontalAlignment.Left;corner.VerticalAlignment=VerticalAlignment.Top;
   }
-  if(!large&&x.Mark!=0){var badge=Add(frame,Box(Txt(x.Mark<0?"X":x.Mark.ToString(),12,Tone(x.Mark)),Body,5,1,3));badge.HorizontalAlignment=HorizontalAlignment.Left;badge.VerticalAlignment=VerticalAlignment.Bottom;}
-  SelectTile(b,i,v);_=Paint(pic,x,large?288:160,v);return b;
+  if(!large&&x.Mark!=0){var badge=Add(frame,Box(Txt(x.Mark<0?H(7):H(Prefs.FirstCategory+x.Mark-1),12,Tone(x.Mark)),Body,5,1,3));badge.HorizontalAlignment=HorizontalAlignment.Left;badge.VerticalAlignment=VerticalAlignment.Bottom;}
+  SelectTile(b,i,v);_=Paint(pic,x,large?288:160,v,large?null:stripJobs.Token);return b;
  }
  readonly Dictionary<Image,string> originals=new(),displayed=new();
  void Release(Image img){
@@ -409,9 +425,9 @@ sealed partial class MainWindow:Window{
   img.Source=null;img.Tag=null;displayed.Remove(img);
   if(originals.Remove(img))last?.Image.Dispose();
  }
- async Task Paint(Image img,Photo p,int size,int v){
+ async Task Paint(Image img,Photo p,int size,int v,CancellationToken? stripToken=null){
   try{
-   var token=decode.Token;
+   var token=stripToken??decode.Token;
    var progressive=size==0&&displayed.GetValueOrDefault(img)==p.Key&&!originals.ContainsKey(img);
    if(img==picture&&!progressive){foreach(var cell in values.Values)cell.Text="—";}
    Frame frame;
@@ -428,7 +444,7 @@ sealed partial class MainWindow:Window{
     }else{
      if(rapid&&size>360)await Task.Delay(17,token);
      frame=await pool.Get(p,size,token);
-     if(epoch!=v||frame==null)return;
+     if(epoch!=v||token.IsCancellationRequested||frame==null)return;
     }
    }
    img.Tag=frame;img.Source=frame.Image;
@@ -439,6 +455,7 @@ sealed partial class MainWindow:Window{
      Tip(cell,Shot.Labels[id]+"   "+cell.Text);
     }
     Fit();
+    if(img==picture&&size>0&&zoom==0)_=Warm(v);
    }
   }catch(OperationCanceledException){}catch(Exception ex){
    if(v!=epoch)return;
@@ -452,13 +469,14 @@ readonly Dictionary<string,string> days=new();
  async Task ShowGrid(int v){
   try{
    var token=decode.Token;var photos=s.Visible.ToArray();Say(L("读取拍摄日期…"));
-   var need=photos.Where(p=>!days.ContainsKey(p.Key)).ToArray();
+   bool category=beforeCategory!=null;
+   var need=category?Array.Empty<Photo>():photos.Where(p=>!days.ContainsKey(p.Key)).ToArray();
    foreach(var chunk in need.Chunk(80)){
     var result=await Task.Run(()=>chunk.Select(p=>{token.ThrowIfCancellationRequested();return(p.Key,Shot.Read(p.J).Day);}).ToArray());
     if(v!=epoch)return;
     foreach(var pair in result)days[pair.Key]=pair.Day;
    }
-   var groups=Enumerable.Range(0,photos.Length).GroupBy(i=>days[photos[i].Key]).OrderByDescending(g=>g.Key,StringComparer.Ordinal).Select(g=>(Title:g.Key,Ids:g.ToArray())).ToList();
+   var groups=Enumerable.Range(0,photos.Length).GroupBy(i=>category?NameOf(photos[i].Mark):days[photos[i].Key]).OrderByDescending(g=>g.Key,StringComparer.Ordinal).Select(g=>(Title:g.Key,Ids:g.ToArray())).ToList();
    var rows=new List<DateRow>();int focus=0;
    foreach(var g in groups){
     string day=g.Title==""?L("日期未知"):g.Title;
@@ -479,7 +497,8 @@ readonly Dictionary<string,string> days=new();
    gallery.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;
    gallery.Content=box;
    Dispatcher.UIThread.Post(()=>{if(v==epoch)box.ScrollIntoView(focus);},DispatcherPriority.Loaded);
-   Say(English?$"By capture date    ·    Groups {groups.Count}    ·    Photos {photos.Length}":$"拍摄日期   /   {groups.Count} 组     ·     {photos.Length} 张");
+   if(category)Say(English?"Click a photo to inspect it or use Back to return":"点击照片查看大图，点击「返回」回到之前的位置");
+   else Say(English?$"By capture date    ·    Groups {groups.Count}    ·    Photos {photos.Length}":$"拍摄日期   /   {groups.Count} 组     ·     {photos.Length} 张");
   }catch(OperationCanceledException){}catch(Exception ex){if(v==epoch)Say(ex.Message);}
  }
  double zoom,cx=.5,cy=.5;

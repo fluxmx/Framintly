@@ -1,6 +1,6 @@
 ## Framintly · Preview
 
-Review JPEGs in a date grid or side by side. Press **1–9** to pick a category or **X** to flag a rejection. Confirm the batch to organize matching RAW files in the same or separate folders.
+Review JPEGs in a date grid or side by side. Press **1–9, 0** to pick a category or **R** to flag a rejection. Confirm the batch to organize matching RAW files in the same or separate folders.
 
 | Platform | Download |
 | --- | --- |
@@ -12,7 +12,7 @@ Review JPEGs in a date grid or side by side. Press **1–9** to pick a category 
 
 ## 帧萃 · 预发布版
 
-支持按拍摄日期浏览、双图对比、中英文切换和 JPG 与 RAW 同步整理。按 **1–9** 入选分类，按 **X** 标记删除，核对后再执行。
+支持按拍摄日期浏览、双图对比、中英文切换和 JPG 与 RAW 同步整理。按 **1–9, 0** 入选分类，按 **R** 标记删除，核对后再执行。
 
 Windows x64 选择免安装 EXE，Ubuntu Desktop 24.04 x64 选择 AppImage 或 DEB，搭载 Apple Silicon 的 Mac（macOS 15 及以上）选择 DMG。Windows 版未签名，Mac 版使用临时签名，未经 Apple 公证，系统可能阻止首次打开。
 

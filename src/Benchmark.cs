@@ -26,7 +26,7 @@ sealed partial class MainWindow {
   var scan=clock.ElapsedMilliseconds;
   await WaitFor(()=>picture.Source!=null);
   Log($"pairs={s.Album.Pics.Count(p=>p.R!=null)} of {s.Visible.Count} scan={scan} first={clock.ElapsedMilliseconds}ms");
-  await WaitFor(()=>strip.GetVisualDescendants().OfType<Image>().Count(i=>i.Source!=null)==7);
+  await WaitFor(()=>strip.GetVisualDescendants().OfType<Image>().Count(i=>i.Source!=null)==stripSlots&&stripSlots>0);
   Log($"strip={clock.ElapsedMilliseconds}ms");
   var steps=new List<long>();
   for(int i=0;i<25;i++){

@@ -84,7 +84,7 @@ sealed partial class MainWindow {
   Note(English?"Click a number to change its color. Performance controls decode workers, cache and directional preload.":"点击分类数字切换颜色。性能模式控制并发解码、缓存和预加载范围。");
   Note(L("分类与拍摄参数"),Ink);
   Note(L("数字键对应的文件夹名称   ·   更名会应用到尚未整理的标记"));
-  var names=Add(panel,new UniformGrid{Columns=3});
+  var names=Add(panel,new UniformGrid{Columns=2});
   var fields=cfg.Groups.Select((name,i)=>{
    var cell=Add(names,new DockPanel{Margin=new Thickness(4)});
    var swatch=Docked(cell,Btn(H(i+13),()=>{}),Dock.Left);swatch.Width=35;swatch.Foreground=C(colors[palette[i]]);swatch.Padding=new Thickness(2);swatch.Margin=new Thickness(0,0,4,0);
@@ -210,7 +210,7 @@ sealed partial class MainWindow {
    table.Children.Clear();
    plan=Plan.Make(chosen,new Prefs{Groups=cfg.Groups,Move=move.IsChecked==true},extras.IsChecked==true);
    var ids=plan.Ops.ToDictionary(o=>o.From);
-   foreach(var g in chosen.Where(x=>ids.ContainsKey(x.J??x.R)).GroupBy(x=>x.Mark).OrderBy(g=>g.Key<0?10:g.Key)){
+   foreach(var g in chosen.Where(x=>ids.ContainsKey(x.J??x.R)).GroupBy(x=>x.Mark).OrderBy(g=>GroupOrder(g.Key))){
     var first=g.First();var op=ids[first.J??first.R];
     string name=loose?L("未匹配 RAW"):NameOf(g.Key);
     var b=Add(table,Btn("",()=>{}));b.HorizontalAlignment=HorizontalAlignment.Stretch;b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(0);

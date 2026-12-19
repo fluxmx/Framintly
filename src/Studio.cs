@@ -1,24 +1,25 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Controls.Shapes;
 sealed partial class MainWindow {
- readonly TextBlock[] amounts=new TextBlock[9],numbers=new TextBlock[9],names=new TextBlock[9];
+ readonly TextBlock[] numbers=new TextBlock[Prefs.GroupCount],names=new TextBlock[Prefs.GroupCount];
  readonly TextBlock anchorText=Txt("",12),activeText=Txt("",12,Mint);
  readonly Border hero=new(){HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,188)};
  readonly Grid editBar=new(){ColumnDefinitions=new ColumnDefinitions("*,*"),ColumnSpacing=5};
  bool hiddenRail;
  void BuildRail(){
-  for(int i=0;i<9;i++){
+  for(int i=0;i<Prefs.GroupCount;i++){
    var row=new DockPanel();
-   amounts[i]=Docked(row,Txt("0",12,Dim),Dock.Right);
+
    numbers[i]=Txt("",12,Tone(i+1));numbers[i].TextAlignment=TextAlignment.Center;numbers[i].FontWeight=FontWeight.SemiBold;
    var tag=Docked(row,Box(numbers[i],C("191F26"),4,1,4),Dock.Left);
-   tag.MinWidth=23;tag.MaxWidth=62;tag.VerticalAlignment=VerticalAlignment.Center;tag.Margin=new Thickness(0,0,10,0);
-   names[i]=Add(row,Txt(""));names[i].Margin=new Thickness(0,0,4,0);
+   tag.MinWidth=23;tag.MaxWidth=62;tag.VerticalAlignment=VerticalAlignment.Center;tag.Margin=new Thickness(0,0,6,0);
+   names[i]=Add(row,Txt("",12.5));names[i].Margin=new Thickness(0,0,1,0);
    catButtons[i].Content=row;
   }
  }
  void StyleStudio(){
   BuildRail();ToolIcons();StudioWelcome();
+  leaveCategory.Click+=(_,_)=>LeaveCategory();
   pool.OnScreen=f=>ReferenceEquals(picture.Tag,f)||ReferenceEquals(reference.Tag,f);
   progress.FontWeight=FontWeight.SemiBold;categoryTitle.Foreground=Dim;categoryTitle.FontSize=12;
   file.FontWeight=FontWeight.SemiBold;
@@ -46,7 +47,8 @@ sealed partial class MainWindow {
   }
  }
  void StudioState(Photo current){
-  bool comparing=pin!=null&&!grid;buttons["swap"].IsVisible=comparing;
+  bool comparing=pin!=null&&!grid;
+  leaveCategory.Content=English?"← Back":"← 返回";leaveCategory.IsVisible=beforeCategory!=null;buttons["swap"].IsVisible=comparing;
   anchorText.IsVisible=activeText.IsVisible=comparing;
   if(comparing){
    anchorText.Text=(English?"Pinned   ":"参考   ")+pin.Name;
@@ -69,7 +71,7 @@ sealed partial class MainWindow {
   buttons["keys"].Padding=new Thickness(Bounds.Width<1090?5:10,7);
  }
  void RailActions(){
-  for(int i=0;i<9;i++){
+  for(int i=0;i<Prefs.GroupCount;i++){
    numbers[i].Foreground=Tone(i+1);numbers[i].Text=H(13+i);names[i].Text=NameOf(i+1);Tip(catButtons[i],names[i].Text);
   }
   buttons["undo"].Content=(English?"Undo":"撤销")+"  "+H(6);

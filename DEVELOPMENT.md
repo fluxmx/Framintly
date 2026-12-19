@@ -30,9 +30,9 @@ Use the software-ubuntu WSL2 instance as framintly. The Linux SDK lives in ~/.do
 
     bash linux/build.sh
     bash linux/verify.sh /usr/bin/framintly zh-CN
-    bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.4-x86_64.AppImage" en-US
+    bash linux/verify.sh "$PWD/dist/linux-x64/Framintly-0.1.8-x86_64.AppImage" en-US
 
-The first verification command tests the installed DEB, so install the latest package before testing it. Both GNOME checks need a running system D-Bus. If it is absent after a fresh WSL start, use the root account in this instance to run mkdir -p /run/dbus and dbus-daemon --system --fork. Test screenshots and reports appear under tests/ubuntu-*. The runtime used for AppImage is pinned by SHA-256 in linux/build.sh.
+The checks use tests/merge-fixtures/Samples when available and otherwise read Samples. The first verification command tests the installed DEB, so install the latest package before testing it. Both GNOME checks need a running system D-Bus. If it is absent after a fresh WSL start, use the root account in this instance to run mkdir -p /run/dbus and dbus-daemon --system --fork. Test screenshots and reports appear under tests/ubuntu-*. The runtime used for AppImage is pinned by SHA-256 in linux/build.sh.
 
 ## Publishing a preview
 

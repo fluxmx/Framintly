@@ -15,7 +15,7 @@ sealed partial class MainWindow {
   void Item(NativeMenu menu,string title,Action action,Key key=Key.None){
    var item=new NativeMenuItem(title);
    if(key!=Key.None)item.Gesture=new KeyGesture(key,KeyModifiers.Meta);
-   item.Click+=(_,_)=>{if(!busy&&overlay==null)action();};
+   item.Click+=(_,_)=>{if(!busy&&overlay==null&&exitLayer==null)action();};
    menu.Items.Add(item);
   }
   var files=Group(English?"File":"文件");
