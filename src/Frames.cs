@@ -41,22 +41,40 @@ sealed class Shot {
 sealed record Frame(Bitmap Image,int Width,int Height,Shot Info){
  public long Cost=>(long)Image.PixelSize.Width*Image.PixelSize.Height*4;
  public static Frame Decode(string file,int limit){
-  using var stream=File.OpenRead(file);
-  using var codec=SKCodec.Create(stream)??throw new InvalidDataException(L("无法读取 ")+Path.GetFileName(file));
-  int w=codec.Info.Width,h=codec.Info.Height;
+  if(limit is >0 and <=1600){
+   try{
+    var data=Embedded.Preview(file,limit<=160,out int orientation);
+    using var embedded=Embedded.Codec(data,limit<=160?96:limit,limit<=160?512:4096);
+    if(embedded!=null){
+     if(limit<=160)return ReadFrame(file,limit,embedded,orientation,embedded.Info.Width,embedded.Info.Height);
+     using var original=SKCodec.Create(File.OpenRead(file));
+     if(original!=null&&Math.Abs((double)original.Info.Width/original.Info.Height*embedded.Info.Height/embedded.Info.Width-1)<.025)
+      return ReadFrame(file,limit,embedded,(int)original.EncodedOrigin,original.Info.Width,original.Info.Height);
+    }
+   }catch(Exception e)when(e is IOException or InvalidDataException or ArgumentException){}
+  }
+  using var codec=SKCodec.Create(File.OpenRead(file))??throw new InvalidDataException(L("无法读取 ")+Path.GetFileName(file));
+  return ReadFrame(file,limit,codec,(int)codec.EncodedOrigin,codec.Info.Width,codec.Info.Height);
+ }
+ static Frame ReadFrame(string file,int limit,SKCodec codec,int o,int w,int h){
   if((long)w*h>240000000||w<=0||h<=0)throw new InvalidDataException(L("图片尺寸超出限制"));
-  int o=(int)codec.EncodedOrigin;
-  var dims=limit>0&&Math.Max(w,h)>limit?codec.GetScaledDimensions((float)limit/Math.Max(w,h)):new SKSizeI(w,h);
-  var format=new SKImageInfo(dims.Width,dims.Height,SKColorType.Bgra8888,SKAlphaType.Premul);
-  using var pixels=new SKBitmap(format);
-  var result=codec.GetPixels(format,pixels.GetPixels());
-  if(result!=SKCodecResult.Success)throw new InvalidDataException(L("图像解码失败 ")+result);
+  int side=Math.Max(codec.Info.Width,codec.Info.Height);
+  var dims=limit>0&&side>limit?codec.GetScaledDimensions((float)limit/side):new SKSizeI(codec.Info.Width,codec.Info.Height);
   int x=dims.Width,y=dims.Height;
   bool swap=o is >=5 and <=8;
   double factor=limit==0?1:Math.Min(1,limit/(double)Math.Max(x,y));
   int a=Math.Max(1,(int)Math.Round((swap?y:x)*factor)),b=Math.Max(1,(int)Math.Round((swap?x:y)*factor));
-  using var rotated=new SKBitmap(a,b,SKColorType.Bgra8888,SKAlphaType.Premul);
-  using(var canvas=new SKCanvas(rotated)){
+  var format=new SKImageInfo(x,y,SKColorType.Bgra8888,SKAlphaType.Premul);
+  var image=new WriteableBitmap(new PixelSize(a,b),new Vector(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);
+  try{
+   using var dest=image.Lock();
+   if(o<=1&&x==a&&y==b){
+    if(codec.GetPixels(format,dest.Address,dest.RowBytes,SKCodecOptions.Default)!=SKCodecResult.Success)
+     throw new InvalidDataException(L("图像解码失败 ")+file);
+   }else{
+
+    using var surface=SKSurface.Create(new SKImageInfo(a,b,SKColorType.Bgra8888,SKAlphaType.Premul),dest.Address,dest.RowBytes);
+    var canvas=surface.Canvas;
    canvas.Scale((float)a/(swap?y:x),(float)b/(swap?x:y));
    switch(o){
     case 2:canvas.Translate(x,0);canvas.Scale(-1,1);break;
@@ -67,12 +85,31 @@ sealed record Frame(Bitmap Image,int Width,int Height,Shot Info){
     case 7:canvas.Translate(y,x);canvas.RotateDegrees(90);canvas.Scale(-1,1);break;
     case 8:canvas.Translate(0,x);canvas.RotateDegrees(-90);break;
    }
-   using var paint=new SKPaint{FilterQuality=SKFilterQuality.Medium};
-   canvas.DrawBitmap(pixels,0,0,paint);
-  }
-  var image=new Bitmap(PixelFormat.Bgra8888,AlphaFormat.Premul,rotated.GetPixels(),new PixelSize(a,b),new Vector(96,96),rotated.RowBytes);
+   using var paint=new SKPaint{FilterQuality=factor==1?SKFilterQuality.None:SKFilterQuality.Low};
+   // Upright portrait originals in strips instead of allocating a second full-resolution buffer.
+   if(limit==0&&codec.EncodedFormat==SKEncodedImageFormat.Jpeg&&codec.StartScanlineDecode(format)==SKCodecResult.Success){
+    const int rows=64;
+    using var block=new SKBitmap(x,rows,SKColorType.Bgra8888,SKAlphaType.Premul);
+    for(int row=0;row<y;row+=rows){
+     int count=Math.Min(rows,y-row);
+     if(codec.GetScanlines(block.GetPixels(),count,block.RowBytes)!=count)throw new InvalidDataException(L("图像解码失败 ")+file);
+     block.NotifyPixelsChanged();
+     canvas.DrawBitmap(block,0,row,paint);
+    }
+   }else{
+    using var pixels=new SKBitmap(format);
+    var result=codec.GetPixels(format,pixels.GetPixels());
+    if(result!=SKCodecResult.Success)throw new InvalidDataException(L("图像解码失败 ")+result);
+    canvas.DrawBitmap(pixels,0,0,paint);
+   }
+   }
+  }catch{image.Dispose();throw;}
   var info=limit<=360&&limit!=0?new Shot():Shot.Read(file);
-  info.Data[8]=w+" × "+h;info.Data[9]=(stream.Length/1048576.0).ToString("0.##")+" MB";
+  if(limit==0||limit>360){
+   var bytes=new FileInfo(file).Length;
+   info.Data[8]=w+" × "+h;
+   info.Data[9]=bytes<1048576?$"{Math.Ceiling(bytes/1024d)} KB":$"{bytes/1048576d:0.##} MB";
+  }
   return new Frame(image,swap?h:w,swap?w:h,info);
  }
 }
@@ -80,8 +117,23 @@ sealed class FramePool {
  readonly Dictionary<string,Task<Frame>> pending=new();
  readonly Dictionary<string,Frame> ready=new();
  readonly LinkedList<string> order=new();
- readonly SemaphoreSlim gate=new(3);
+ readonly SemaphoreSlim gate=new(2),detail=new(1);
+ public async Task<Frame> Full(Photo p,Func<bool> active){
+  await detail.WaitAsync();
+  try{
+   if(!active())return null;
+   var f=await Task.Run(()=>Frame.Decode(p.J,0));
+   if(active())return f;
+   f.Image.Dispose();return null;
+  }finally{detail.Release();}
+ }
  long bytes;
+ public Func<Frame,bool> OnScreen;
+ void Evict(string key){
+  var old=ready[key];bytes-=old.Cost;ready.Remove(key);
+  // Thumbnails may be held by virtualized controls. The larger previews only belong to the two canvases.
+  if(old.Cost>512*1024)Dispatcher.UIThread.Post(()=>{if(OnScreen?.Invoke(old)!=true)old.Image.Dispose();},DispatcherPriority.Background);
+ }
  public async Task<Frame> Get(Photo photo,int size,Func<bool> active){
   var key=photo.Key+"#"+size;
   if(ready.TryGetValue(key,out var hit)){order.Remove(key);order.AddFirst(key);return hit;}
@@ -94,8 +146,8 @@ sealed class FramePool {
    var job=Task.Run(()=>Frame.Decode(photo.J,size));pending[key]=job;
    try{
     var image=await job;
-    while(order.Count>0&&(bytes+image.Cost>256L*1024*1024||order.Count>=110)){
-     var id=order.Last.Value;order.RemoveLast();bytes-=ready[id].Cost;ready.Remove(id);
+    while(order.Count>0&&(bytes+image.Cost>48L*1024*1024||order.Count>=160)){
+     var id=order.Last.Value;order.RemoveLast();Evict(id);
     }
     ready.Add(key,image);bytes+=image.Cost;order.AddFirst(key);
     return image;

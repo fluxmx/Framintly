@@ -14,8 +14,13 @@ using Avalonia.Themes.Fluent;
 
 sealed class Program:Application{
  public static string TestPath;
+ static string benchmark;
  public static string Home=>TestPath??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PhotoSelectCross");
  [STAThread] public static int Main(string[] args){
+  if(args.Length==4&&args[0]=="--bench"&&Path.IsPathFullyQualified(args[1])&&Path.IsPathFullyQualified(args[2])){
+   TestPath=Path.Combine(args[1],"run-"+Guid.NewGuid().ToString("N"));
+   benchmark=args[2];System.Globalization.CultureInfo.CurrentUICulture=new System.Globalization.CultureInfo(args[3]);
+  }
   if(args.Length is 2 or 3&&args[0]=="--verify"&&Path.IsPathFullyQualified(args[1])){
    TestPath=Path.Combine(args[1],"run-"+Guid.NewGuid().ToString("N"));
    if(args.Length==3)System.Globalization.CultureInfo.CurrentUICulture=new System.Globalization.CultureInfo(args[2]);
@@ -38,7 +43,7 @@ sealed class Program:Application{
     win.ShowInTaskbar=false;win.WindowStartupLocation=WindowStartupLocation.Manual;win.Position=new PixelPoint(-4800,0);
     win.Opened+=async delegate{
      int result=0;
-     try{await Task.Delay(250);await win.Verify(TestPath);}
+     try{await Task.Delay(250);if(benchmark!=null)await win.Benchmark(benchmark,TestPath);else await win.Verify(TestPath);}
      catch(Exception e){result=1;File.AppendAllText(Path.Combine(Home,"checks.txt"),e+Environment.NewLine);}
      life.Shutdown(result);
     };

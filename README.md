@@ -1,4 +1,4 @@
-# Framintly · 0.1.4
+# Framintly
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -26,6 +26,14 @@ These paths are relative to the project folder after building. The source checko
 4. **Undo batch** restores the latest batch for the current folder selection. It returns moved files and verifies originals and copies before removing newly created copies. Missing or changed files and potential overwrites can interrupt recovery. Keep a backup and avoid organizing the same folders in two sessions.
 
 **RAW cleanup** lists unmatched RAW files for manual selection. Leave intentional RAW-only shots unchecked. Previews and EXIF come from JPEG files. Framintly recognizes 28 RAW extensions and does not decode RAW images or sync XMP sidecars.
+
+## Similar shots (Windows 0.1.6 preview)
+
+Open a folder and select **Similar**. Framintly compares each numbered JPEG with up to four preceding candidates that share its prefix and differ by at most four sequence numbers. It checks changes in brightness and block colors on local thumbnails. Files without trailing numbers, singletons, ambiguous pairs and unreadable images may be absent. Select **All shots** to return.
+
+- Click **Compare** on a set. Number keys and X apply to the right photo. Tab swaps sides. Shift + ↑ / ↓ changes sets.
+- Press Space for 100% detail. Fit view can use an embedded camera preview, which may be stale after edits. Wait for the original to load when judging detail.
+- Matches are suggestions and may miss shots or group unrelated frames. Grouping never marks or modifies files. The final review includes all marked photos in the open album, even those outside the similar sets.
 
 ## Merge folders (0.1.5)
 

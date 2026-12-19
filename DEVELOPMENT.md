@@ -4,7 +4,15 @@ Shared Avalonia 11.3.23 / .NET 10 desktop UI, SkiaSharp, MetadataExtractor and a
 
 ## Windows
 
-Run .\verify.ps1 -Publish from the project folder in PowerShell. It builds the Rust library, publishes a self-contained application and runs a hidden test window against fresh copies in tests. The offline SDK and package cache are in tools. Rust is selected via tools/rust/env.ps1. The test expects the supplied sample directory to contain its original three photo pairs. The sample RAW files contain no sensor data.
+Run .\verify.ps1 -Publish from the project folder in PowerShell. It builds the Rust library, publishes a self-contained application and runs a hidden test window against fresh copies in tests. The offline SDK and package cache are in tools. Rust is selected via tools/rust/env.ps1. The test expects the three fixture pairs in Samples or in tests/merge-fixtures/Samples. The sample RAW files contain no sensor data.
+
+## Windows photo benchmarks
+
+Run the published Windows executable with `--bench <absolute-output-directory> <absolute-photo-directory> zh-CN` for a single folder of paired JPEGs and RAW files. Use an isolated output directory under tests. This developer harness expects a large numbered sequence with at least 61 images and two similar sets. It saves screenshots and file names locally. Keep them private. Marks and settings are isolated in a unique output folder. No organize or merge command runs.
+
+The timer starts before the folder scan, after application startup. Timings measure frame availability in the app. Set FRAMINTLY_LONG_CHECK=1 for a full sweep with up to two logical processors. FRAMINTLY_PIXEL_CHECK=1 separately compares the rotated 61st original to decoded pixels after the measured run. Disk cache, camera previews, monitor scaling and hardware affect results.
+
+Windows single-file publishing uses partial trimming. The XML models for preferences, progress and undo history are preserved in src/preserve.xml. Keep this list updated when adding any serialization model. Run both languages and verify undo, rollback, settings and progress on the published executable. For a control build without trimming, pass -p:PublishTrimmed=false to dotnet publish.
 
 ## macOS 15+ on Apple Silicon
 
@@ -18,7 +26,7 @@ The [Apple Silicon desktop workflow](.github/workflows/mac.yml) runs on pushes t
 
 ## Ubuntu Desktop 24.04 amd64
 
-Use the software-ubuntu WSL2 instance as framintly. The Linux SDK lives in ~/.dotnet. Build inside the Linux filesystem using the shared source and offline feed. The Windows build tree is untouched. Run from /mnt/e/Framintly.
+Use the software-ubuntu WSL2 instance as framintly. The Linux SDK lives in ~/.dotnet. Build inside the Linux filesystem using the shared source and offline feed. The Windows build tree is untouched. Run from /mnt/e/software_dev/Framintly.
 
     bash linux/build.sh
     bash linux/verify.sh /usr/bin/framintly zh-CN

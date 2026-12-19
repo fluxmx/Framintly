@@ -10,8 +10,18 @@ if($Publish){
  if($LASTEXITCODE){throw "compile failed"}
  $exe="src/bin/Release/net10.0/win-x64/Framintly.exe"
 }
-$p=Start-Process -FilePath $exe -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -ArgumentList '--verify',"$PSScriptRoot\tests" -PassThru
-if(!$p.WaitForExit(60000)){throw "Test process still running $($p.Id)"}
+$fixtureRoot=$PSScriptRoot
+if(!(Test-Path -LiteralPath "$fixtureRoot/Samples/The_Alps.JPG") -and (Test-Path -LiteralPath "$PSScriptRoot/tests/merge-fixtures/Samples/The_Alps.JPG")){
+ $fixtureRoot="$PSScriptRoot/tests/merge-fixtures"
+}
+$testDir=New-Item -ItemType Directory -Force "$PSScriptRoot/tests"
+$arguments=@('--verify',('"{0}"' -f $testDir.FullName))
+if(!$Publish){
+ $arguments=@('"{0}"' -f (Resolve-Path ([IO.Path]::ChangeExtension($exe,'.dll'))))+$arguments
+ $exe="$env:DOTNET_ROOT/dotnet.exe"
+}
+$p=Start-Process -FilePath (Resolve-Path $exe) -WorkingDirectory $fixtureRoot -WindowStyle Hidden -ArgumentList $arguments -PassThru
+if(!$p.WaitForExit(130000)){throw "Test process still running $($p.Id)"}
 $last=Get-ChildItem tests/run-* -Directory|Sort-Object CreationTime -Descending|Select-Object -First 1
 $last.FullName
 Get-ChildItem $last.FullName -File -Filter *.log|Get-Content

@@ -32,7 +32,7 @@ sealed class Session {
   Undo.Clear();Album=album;Folder=dir;Config.J=j;Config.R=r;WriteSettings();
   SetFilter(0,album.Pics.FirstOrDefault(p=>p.Key==saved.Current));
  }
- bool Matches(Photo p)=>Filter switch{0=>true,10=>p.Mark==0,11=>p.Mark==-1,12=>p.Mark>0,_=>p.Mark==Filter};
+ bool Matches(Photo p)=>Filter switch{-1 or 0=>true,10=>p.Mark==0,11=>p.Mark==-1,12=>p.Mark>0,_=>p.Mark==Filter};
  public void SetFilter(int mode,Photo keep=null){
   Filter=mode;Visible=mode==0?Album.Pics:Album.Pics.Where(Matches).ToList();Position=keep==null?0:Math.Max(0,Visible.IndexOf(keep));
  }
@@ -45,7 +45,7 @@ sealed class Session {
   Save();
  }
  public void Back(){
-  if(Undo.TryPop(out var prev)){prev.Item1.Mark=prev.Item2;SetFilter(0,prev.Item1);Save();}
+  if(Undo.TryPop(out var prev)){prev.Item1.Mark=prev.Item2;if(Filter==-1&&Visible.Contains(prev.Item1))Position=Visible.IndexOf(prev.Item1);else SetFilter(0,prev.Item1);Save();}
  }
  public string Last=>Opened?Directory.EnumerateFiles(Folder,"batch-*.xml").OrderDescending().FirstOrDefault():null;
  public async Task Execute(Plan plan,List<Photo> selected,bool loose,Action<int> progress){

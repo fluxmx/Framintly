@@ -42,7 +42,7 @@ sealed partial class MainWindow{
   Test(s.Position==1&&values[1].Text=="—"&&values[5].Text=="ISO 100","next & missing lens");
   Test(positions.SequenceEqual(values.Values.Select(t=>t.TranslatePoint(default,this))),"EXIF stable");
   KeyPress(Key.Up);await Wait(()=>picture.Source!=null);Test(s.Position==0,"previous");
-  KeyPress(Key.Space);await Wait(()=>picture.Source!=null);
+  KeyPress(Key.Space);await Wait(()=>originals.ContainsKey(picture));
   Test(zoom==1&&Math.Abs(picture.Width*RenderScaling-1912)<1,"100 percent zoom");
   KeyPress(Key.Right);Test(zoom>1,"zoom in");KeyPress(Key.Left);Test(Math.Abs(zoom-1)<.001,"zoom out");
   var x=Canvas.GetLeft(picture);Pan(right,picture,35,10);Test(Math.Abs(Canvas.GetLeft(picture)-x-35)<1,"pan");
@@ -230,6 +230,42 @@ sealed partial class MainWindow{
   Test(panel==pickerPanel&&panel.GetVisualDescendants().OfType<CheckBox>().First().IsChecked==true&&actions.Children.Last().IsEnabled&&File.Exists(deepRaw),"source root shortcut waits for preview");
   Dismiss();
   Click(buttons["restore"]);Test(overlay!=null&&!actions.Children.Last().IsEnabled,"merge picker requires folders");await Capture("merge");Dismiss();
+  if(OperatingSystem.IsWindows()){
+   // The generated JPEG has no EXIF preview. Cover both fallback decoding and the filename gate.
+   var burst=Directory.CreateDirectory(Path.Combine(dir,"sequence")).FullName;
+   void SeedImage(string name,SkiaSharp.SKColor color){
+    using var src=new SkiaSharp.SKBitmap(160,120);
+    src.Erase(color);
+    using var encoded=src.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg,90);
+    File.WriteAllBytes(Path.Combine(burst,name+".jpg"),encoded.ToArray());
+   }
+   SeedImage("CAM_009",SkiaSharp.SKColors.Red);SeedImage("CAM_010",SkiaSharp.SKColors.Blue);
+   SeedImage("CAM_011",SkiaSharp.SKColors.Red);SeedImage("CAM_016",SkiaSharp.SKColors.Red);
+   SeedImage("OTHER_012",SkiaSharp.SKColors.Red);
+   File.WriteAllBytes(Path.Combine(burst,"CAM_012.jpg"),new byte[]{255,216,255,225,0,40,0,1});
+   var pics=Album.Scan(burst,burst).Pics;
+   var found=await Task.Run(()=>Similarity.Find(pics,CancellationToken.None,(_,_)=>{}));
+   Test(found.Groups.Count==1&&found.Groups[0].Select(p=>p.Name).SequenceEqual(new[]{"CAM_009.jpg","CAM_011.jpg"}),"dHash and color reject unrelated adjacent image");
+   Test(found.Skipped==1&&found.Decoded==4,"corrupt image skipped and different prefix excluded");
+   Test(Similarity.Sequence("image.jpg")==null&&Similarity.Sequence("IMG_1234567891234567891234567.JPG")==null,"filename bounds");
+   Test(Embedded.Preview(Path.Combine(burst,"CAM_012.jpg"),true,out _)==null,"truncated EXIF handled");
+   using var stop=new CancellationTokenSource();stop.Cancel();
+   bool stopped=false;try{Similarity.Find(pics,stop.Token,(_,_)=>{});}catch(OperationCanceledException){stopped=true;}
+   Test(stopped,"cancel similarity");
+   await Open(burst,burst);await Similar();
+   Test(grid&&InSeries&&s.Visible.Count==2&&s.Album.Pics.All(p=>p.Mark==0),"sets are non-destructive");
+   await Task.Delay(200);
+   var compareButton=gallery.GetVisualDescendants().OfType<Button>().First(b=>b.Content as string==(English?"Compare":"对比"));
+   Click(compareButton);await Wait(()=>picture.Source!=null&&reference.Source!=null);
+   Test(pin.Name=="CAM_009.jpg"&&s.Current.Name=="CAM_011.jpg","compare set directly");
+   KeyPress(Key.Tab);Test(pin.Name=="CAM_011.jpg"&&s.Current.Name=="CAM_009.jpg","swap active photo");
+   KeyPress(Key.D1);Test(s.Visible[0].Mark==1&&s.Visible[1].Mark==0,"mark only active side");
+   KeyPress(Key.Z);Test(s.Current.Mark==0&&InSeries,"undo keeps group");
+   ExitSeries();Test(s.Visible.Count==6&&s.Filter==0,"leave similar sets");
+   Width=960;Height=590;await Capture("small");
+   var edge=catButtons.Last().TranslatePoint(new Point(0,catButtons.Last().Bounds.Height),this);
+   Test(edge?.Y<=buttons["remove"].TranslatePoint(default,this)?.Y,"all nine categories at minimum height");
+  }
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }
 }

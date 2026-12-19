@@ -113,6 +113,7 @@ sealed partial class MainWindow {
    }));b.Margin=new Thickness(3);b.HorizontalAlignment=HorizontalAlignment.Stretch;controls.Add(b);
   }
   Refresh();Note(L("固定键     ↑ 上一张     ↓ 下一张     ← 缩小     → 放大     PgUp / PgDn 翻页     Esc 返回"));
+  Note(English?"Tab   Swap comparison sides       Shift ↑ ↓   Change similar set":"Tab   交换对比照片       Shift ↑ ↓   切换相似组");
   var flip=Add(panel,new CheckBox{Content=L("普通滚轮翻片（Ctrl + 滚轮始终缩放）"),IsChecked=cfg.WheelFlip});
   var mousePanel=Add(panel,Row(9));
   var picks=new[]{L("后侧键"),L("前侧键"),L("中键")}.Select((name,i)=>{

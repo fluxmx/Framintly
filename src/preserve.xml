@@ -1,0 +1,10 @@
+<linker>
+ <!-- XmlSerializer reads these public fields by reflection, including older saved sessions. -->
+ <assembly fullname="Framintly">
+  <type fullname="Prefs" preserve="all" />
+  <type fullname="Pick" preserve="all" />
+  <type fullname="ProgressData" preserve="all" />
+  <type fullname="Record" preserve="all" />
+  <type fullname="Journal" preserve="all" />
+ </assembly>
+</linker>
