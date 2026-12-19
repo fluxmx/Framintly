@@ -29,7 +29,7 @@ These paths are relative to the project folder after building. The source checko
 
 ## Merge folders (0.1.5)
 
-Open **Merge / Undo**, add one or more category folders and choose a destination. Include separate RAW folders if applicable. Preview the files and confirm the move, or clear **Move files** to copy. By default only top-level files are included. Select **Include subfolders** to flatten JPG, JPEG and supported RAW files from all levels. To bring photos back to the top level, choose the same parent folder as source and destination. Recursive scans skip dustbin, linked folders and nested destinations. Other files and empty folders stay in place. A name or pairing conflict blocks the batch. Check matching names across sources before confirming.
+Open **Merge / Undo**, add one or more category folders and choose a destination. Include separate RAW folders if applicable. Preview the files and confirm the move, or clear **Move files** to copy. With a single source, **Merge into source root** selects that destination and enables recursive scanning. Preview the counts and size by folder, then select a row to inspect file names. By default only top-level files are included. Select **Include subfolders** to flatten JPG, JPEG and supported RAW files from all levels. To bring photos back to the top level, choose the same parent folder as source and destination. Recursive scans skip dustbin, linked folders and nested destinations. Other files and empty folders stay in place. A name or pairing conflict blocks the batch. Check matching names across sources before confirming.
 
 Use **Undo last merge** to reverse the merge, or **Undo last batch** for the original organizing operation.
 

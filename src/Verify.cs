@@ -212,6 +212,18 @@ sealed partial class MainWindow{
   Test(parentBatch.Plan.Ops.Count==3&&parentBatch.Plan.Ops.All(o=>o.From!=jpgPath),"flatten into source root");
   File.WriteAllText(Path.Combine(deep,"CHILD.jpeg"),"duplicate");
   Test(FolderMerge.Scan(new[]{one},output,true,true).Plan.Errors.Count>0,"recursive conflict");
+  ReviewMerge(tree,subTarget,true,Dismiss);
+  await Capture("merge-table");
+  var summaryLists=panel.GetVisualDescendants().OfType<ListBox>().ToArray();
+  Test(actions.Children.Last().IsEnabled&&summaryLists.Length==2&&summaryLists[0].ItemCount==3&&summaryLists[1].ItemCount==1,"folder summary");
+  summaryLists[0].SelectedIndex=2;
+  Test(summaryLists[1].ItemsSource.Cast<string>().Single()=="child.ARW","folder details");
+  Dismiss();
+  var collision=FolderMerge.Scan(new[]{one},output,true,true);
+  ReviewMerge(collision,output,true,Dismiss);
+  await Capture("merge-conflict");
+  Test(!actions.Children.Last().IsEnabled&&panel.GetVisualDescendants().OfType<ListBox>().Last().ItemCount==collision.Plan.Errors.Count,"merge conflict list");
+  Dismiss();
   Click(buttons["restore"]);Test(overlay!=null&&!actions.Children.Last().IsEnabled,"merge picker requires folders");await Capture("merge");Dismiss();
   File.AppendAllText(Path.Combine(dir,"checks.txt"),"TOTAL"+n+"\n");
  }

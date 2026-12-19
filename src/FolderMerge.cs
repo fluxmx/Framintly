@@ -1,3 +1,4 @@
+using Avalonia.Controls.Templates;
 sealed class FolderMerge {
  string[] sources;
  bool recursive;
@@ -15,10 +16,10 @@ sealed class FolderMerge {
   }
   Check(target);
   var existing=new HashSet<string>(comparer);
-  var stems=new HashSet<string>(comparer);
+  var stems=new Dictionary<string,string>(comparer);
   foreach(var file in Directory.EnumerateFileSystemEntries(target)){
    existing.Add(Path.GetFileName(file));
-   if(Album.IsJ(file)||Album.IsR(file))stems.Add(Path.GetFileNameWithoutExtension(file));
+   if(Album.IsJ(file)||Album.IsR(file))stems.TryAdd(Path.GetFileNameWithoutExtension(file),file);
   }
   var slots=new Dictionary<string,string>(comparer);
   batch.sources=folders.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
@@ -39,8 +40,8 @@ sealed class FolderMerge {
     var file=new FileInfo(path);
     string stem=Path.GetFileNameWithoutExtension(path);
     string slot=(Album.IsJ(path)?"J":"R")+stem;
-    if(existing.Contains(file.Name)||stems.Contains(stem))plan.Errors.Add(L("目标已存在 ")+file.Name);
-    if(!slots.TryAdd(slot,path))plan.Errors.Add(slots[slot]+"  ↔  "+path);
+    if(stems.TryGetValue(stem,out var occupied)||existing.Contains(file.Name))plan.Errors.Add(path+"\n"+L("目标已存在 ")+(occupied??Path.Combine(target,file.Name)));
+    if(!slots.TryAdd(slot,path))plan.Errors.Add(slots[slot]+"\n"+path);
     batch.Snapshot.Add((path,file.Length,file.LastWriteTimeUtc.Ticks));
     plan.Ops.Add(new Record{From=path,To=Path.Combine(target,file.Name),Move=move});
    }
@@ -60,6 +61,56 @@ sealed partial class MainWindow {
  async Task RefreshMerge(){
   if(s.Opened)await Open(cfg.J,cfg.R);
  }
+ sealed record MergeRow(string PathLabel,string FullPath,int Jpg,int Raw,long Size,string[] Names);
+ static string FileSize(long bytes)=>bytes>=1073741824?$"{bytes/1073741824d:F2} GB":bytes>=1048576?$"{bytes/1048576d:F1} MB":$"{Math.Ceiling(bytes/1024d)} KB";
+ void MergeSummary(FolderMerge batch){
+  var groups=batch.Snapshot.GroupBy(f=>Path.GetDirectoryName(f.path)).OrderBy(g=>g.Key).ToArray();
+  if(groups.Length==0){Note(English?"No files to merge.":"没有可合并的文件。");return;}
+  var rows=groups.Select(g=>{
+   var names=g.Select(f=>Path.GetFileName(f.path)).ToArray();
+   int n=names.Count(Album.IsJ);
+   return new MergeRow(Path.GetFileName(g.Key),g.Key,n,names.Length-n,g.Sum(f=>f.size),names);
+  }).ToArray();
+  var conflicts=batch.Plan.Errors;
+  bool blocked=conflicts.Count!=0;
+  var count=batch.Snapshot.Count;
+  string total=FileSize(rows.Sum(r=>r.Size));
+  string verb=batch.Plan.Ops[0].Move?L("移动"):L("复制");
+  Note((English?$"{verb} {count} files from {rows.Length} folders":$"{verb} {count} 个文件   ·   来自 {rows.Length} 个目录")+$"     JPG  {rows.Sum(r=>r.Jpg)}     RAW  {rows.Sum(r=>r.Raw)}     {total}",Ink);
+  Grid Cells(string folder,string jpg,string raw,string size,IBrush color){
+   var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("*,76,76,108"),Margin=new Thickness(color==Dim?24:12,5)};
+   int col=0;
+   foreach(var value in new[]{folder,jpg,raw,size}){
+    var cell=Add(grid,Txt(value,13,color));
+    if(col>0)cell.HorizontalAlignment=HorizontalAlignment.Right;
+    Grid.SetColumn(cell,col++);
+   }
+   return grid;
+  }
+  var table=Add(panel,Stack(0));
+  Add(table,Cells(English?"Source folder":"来源目录","JPG","RAW",English?"Size":"大小",Dim));
+  var list=Add(table,new ListBox{Background=Body,MaxHeight=155,ItemsSource=rows,
+   ItemTemplate=new FuncDataTemplate<MergeRow>((r,_)=>{
+    if(r==null)return new Border();
+    var cell=Cells(string.IsNullOrEmpty(r.PathLabel)?r.FullPath:r.PathLabel,r.Jpg.ToString(),r.Raw.ToString(),FileSize(r.Size),Ink);
+    Tip(cell,r.FullPath);return cell;
+   })});
+  var detail=Note("",Mint);
+  var files=Add(panel,new ListBox{MaxHeight=120,Background=Body});
+  list.SelectionChanged+=(_,_)=>{
+   if(blocked||list.SelectedItem is not MergeRow r)return;
+   detail.Text=r.FullPath;files.ItemsSource=r.Names;
+  };
+  if(blocked){
+   detail.Foreground=Tone(-1);
+   detail.Text=English?$"{conflicts.Count} conflicts. Resolve them or change folders before merging.":$"发现 {conflicts.Count} 项冲突，请处理重名文件或更换目录后重试。";
+   files.ItemsSource=conflicts;
+   files.ItemTemplate=new FuncDataTemplate<string>((line,_)=>{
+    var t=Txt(line,12);t.TextWrapping=TextWrapping.Wrap;t.TextTrimming=TextTrimming.None;return t;
+   });
+   list.SelectionChanged+=(_,_)=>{list.SelectedIndex=-1;};
+  }else list.SelectedIndex=0;
+ }
  void MergeFolders(){
   var folders=new List<string>();
   string target=null;
@@ -67,7 +118,8 @@ sealed partial class MainWindow {
   void Choose(){
    Modal(English?"Merge folders":"合并文件夹",730);
    Note(English?"Add category folders, including separate RAW folders. JPG, JPEG and RAW files go into one folder. Other files stay in place.":"可多次添加分类目录，RAW 分开放时请一并添加。JPG、JPEG 和 RAW 会平铺到目标目录，其他文件留在原处。");
-   var list=Add(panel,Stack(4));
+   var list=Stack(4);
+   Add(panel,new ScrollViewer{Content=list,MaxHeight=130,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});
    var row=Add(panel,Row(8));
    var dest=Note(target??(English?"No destination selected":"尚未选择目标目录"),Mint);
    var deep=Add(panel,new CheckBox{Content=English?"Include subfolders":"包含子目录",IsChecked=recursive});
@@ -79,10 +131,17 @@ sealed partial class MainWindow {
     var owner=overlay;owner.IsEnabled=false;
     try{
      var batch=await Task.Run(()=>FolderMerge.Scan(folders,target,move,recursive));
-     if(owner==overlay)Preview(batch);
+     if(owner==overlay)ReviewMerge(batch,target,move,Choose);
     }catch(Exception e){error.Text=e.Message;}finally{owner.IsEnabled=true;}
    });
+   Button rootTarget=null;
+   rootTarget=Btn(English?"Merge into source root":"收回来源顶层",()=>{
+    deep.IsChecked=true;
+    dest.Text=target=folders.Single();
+    error.Text="";Draw();
+   });
    void Draw(){
+    rootTarget.IsEnabled=folders.Count==1;
     next.IsEnabled=target!=null&&folders.Count>0;
     list.Children.Clear();
     foreach(var path in folders){
@@ -105,7 +164,7 @@ sealed partial class MainWindow {
     }));
    }
    Picker(true,English?"+ Add folders":"＋ 添加来源文件夹");
-   Picker(false,English?"Choose destination":"选择目标目录");Draw();
+   Picker(false,English?"Choose destination":"选择目标目录");Add(row,rootTarget);Draw();
    var undo=Add(panel,Row(10));
    var last=LastMerge;
    Add(undo,Btn(English?"Undo last merge":"撤销上次合并",()=>{
@@ -121,22 +180,16 @@ sealed partial class MainWindow {
    })).IsEnabled=last!=null;
    Add(undo,Btn(L("恢复最近一次整理"),Restore)).IsEnabled=s.Last!=null;
   }
-  void Preview(FolderMerge batch){
+  Choose();
+ }
+ void ReviewMerge(FolderMerge batch,string target,bool move,Action back){
    var plan=batch.Plan;
    Modal(English?"Review merge":"核对合并",760);
    Note((English?"Destination  ":"目标目录  ")+target,Mint);
-   if(plan.Ops.Count==0)Note(English?"No files to merge.":"没有可合并的文件。");
-   foreach(var group in plan.Ops.GroupBy(o=>Path.GetDirectoryName(o.From))){
-    var path=group.Key;
-    var files=group.ToArray();
-    int jpg=files.Count(o=>Album.IsJ(o.From));
-    Note($"JPG  {jpg}      RAW  {files.Length-jpg}      {path}",Ink);
-   }
-   Note((move?L("移动"):L("复制"))+"  "+plan.Ops.Count+(English?" files into one folder. Check matching names across folders.":" 个文件，直接放入目标目录。请确认不同目录下同名 JPG 和 RAW 是否配对。"));
+   MergeSummary(batch);
+   if(plan.Errors.Count==0&&plan.Ops.Count>0)Note(English?"Check that matching JPG and RAW names across folders belong together.":"请核对不同目录的同名 JPG 和 RAW 是否属于同一张照片。");
    bool blocked=plan.Errors.Count>0;
-   if(blocked)Note(English?"Name conflict. Change folders or resolve these names before merging.":"存在同名或配对冲突，请更换目录或处理以下冲突后重试。",Tone(-1));
-   Add(panel,new ListBox{MaxHeight=200,ItemsSource=blocked?plan.Errors.ToArray():plan.Ops.Select(o=>o.From).ToArray()});
-   Add(actions,Btn(English?"Back":"返回",Choose));
+   Add(actions,Btn(English?"Back":"返回",back));
    Accept(move?(English?"Move files":"确认移动"):(English?"Copy files":"确认复制"),()=>{
     Dismiss();_=Run(async()=>{
      Lock(L("正在校验源文件…"));
@@ -148,7 +201,5 @@ sealed partial class MainWindow {
      }finally{Unlock();if(overlay!=null)shell.IsEnabled=false;}
     });
    }).IsEnabled=!blocked&&plan.Ops.Count>0;
-  }
-  Choose();
  }
 }
