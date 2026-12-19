@@ -8,6 +8,10 @@ Framintly helps photographers review JPEG previews and organize matching RAW fil
 
 [Download Framintly for Windows, Ubuntu and macOS](https://github.com/fluxmx/Framintly/releases) · [Changelog and checksums](https://github.com/fluxmx/Framintly/releases/tag/v0.1.4)
 
+![Framintly picks a photo, compares two shots with the loupe, flags a rejection and shows the destinations for each JPEG and RAW pair.](assets/preview/framintly-en.gif)
+
+*Windows development build 0.1.10 · 15-second demo · [Photo credits](assets/preview/CREDITS.md)*
+
 ## Getting started
 
 These paths are relative to the project folder after building. The source checkout excludes installers, local toolchains and sample photos. See [Build and test](DEVELOPMENT.md).

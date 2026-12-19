@@ -8,6 +8,10 @@
 
 [下载 Windows、Ubuntu 和 macOS 版本](https://github.com/fluxmx/Framintly/releases) · [查看 0.1.4 更新说明和校验文件](https://github.com/fluxmx/Framintly/releases/tag/v0.1.4)
 
+![在帧萃中将照片选入精修，用放大镜同步对比两张照片，标记删除，再核对每组 JPG 和 RAW 的去向。](assets/preview/framintly-zh-CN.gif)
+
+*Windows 开发版 0.1.10 · 15 秒选片演示 · [照片来源与许可](assets/preview/CREDITS.md)*
+
 ## 启动应用
 
 下表使用构建完成后相对于项目根目录的路径。源码仓库不含安装包、本地工具链和样片。详见[编译与测试说明](DEVELOPMENT.md)。
